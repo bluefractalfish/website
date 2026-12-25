@@ -1,30 +1,77 @@
----
-layout: default
-title: F.F
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>fractal.fish</title>
+  <meta name="darkreader-lock">
+  <meta name="color-scheme" content="dark">
+  <link rel="stylesheet" href="style.css?v=18">
+</head>
+<body class="landing" data-page="landing">
 
-mark_tl: F.F
-mark_tr: home sweet home
-mark_bl: refractal in progress
-mark_br: UNDER CONSTRUCTIOn  
-header: false 
-footer: false
+  <!-- the word. ff.js replaces this text with one drawing per letter and keeps changing their
+       fonts, slowly, until someone presses ENTER. (the text stays for anyone without javascript.) -->
+  <div id="logo">fractal.fish</div>
 
-crosshairs: true
+  <!-- the ENTER button: a plain link to main.html, with no box. each letter is its own drawing
+       (taken from the NB International font, so every browser shows it in that font, even a
+       browser set to ignore the fonts of websites). the letters sit close together, and the filter
+       below makes them a little sticky all the time. when the mouse is over the link, ff.js smoothly
+       makes the letters stickier and spreads them further apart: the joins between them stretch and
+       thin out, like melted cheese being pulled. "aria-label" is what a screen reader says instead
+       of the drawings. -->
+  <a id="enter" href="main.html" aria-label="Enter">
+    <span id="enter-word" aria-hidden="true">
+      <span><svg viewBox="0 -1000 698 1000" style="width:0.698em"><path d="M0 -993Q0 -1000 7 -1000H690Q697 -1000 698 -993V-886Q698 -879 690 -879H142Q135 -879 135 -872V-583Q135 -576 142 -575H632Q639 -575 639 -568V-462Q639 -455 632 -454H142Q135 -454 135 -447V-128Q135 -121 142 -121H690Q697 -121 698 -114V-7Q698 0 690 0H7Q0 0 0 -7Z"/></svg></span>
+      <span><svg viewBox="0 -1000 807 1000" style="width:0.807em"><path d="M679 -1000H800Q807 -1000 807 -993V-7Q807 0 800 0H591Q584 0 580 -7L149 -861Q146 -868 141 -865Q135 -862 135 -858V-7Q135 0 128 0H7Q0 0 0 -7V-993Q0 -1000 7 -1000H217Q223 -1000 227 -993L657 -141Q661 -135 666 -135Q672 -135 672 -142V-993Q672 -1000 679 -1000Z"/></svg></span>
+      <span><svg viewBox="0 -1000 712 1000" style="width:0.712em"><path d="M288 -7V-874Q285 -879 281 -879H7Q0 -879 0 -886V-993Q0 -1000 7 -1000H704Q711 -1000 712 -993V-886Q712 -879 704 -879H430Q423 -879 423 -872V-7Q423 0 416 0H295Q288 0 288 -7Z"/></svg></span>
+      <span><svg viewBox="0 -1000 698 1000" style="width:0.698em"><path d="M0 -993Q0 -1000 7 -1000H690Q697 -1000 698 -993V-886Q698 -879 690 -879H142Q135 -879 135 -872V-583Q135 -576 142 -575H632Q639 -575 639 -568V-462Q639 -455 632 -454H142Q135 -454 135 -447V-128Q135 -121 142 -121H690Q697 -121 698 -114V-7Q698 0 690 0H7Q0 0 0 -7Z"/></svg></span>
+      <span><svg viewBox="0 -1000 722 1000" style="width:0.722em"><path d="M404 -879H141Q135 -879 135 -872V-526Q135 -519 141 -519H410Q476 -521 526 -573Q576 -624 576 -696Q576 -768 524 -824Q472 -879 404 -879ZM0 -993Q0 -1000 7 -1000H422Q540 -1000 626 -911Q712 -822 712 -696Q712 -605 664 -533Q617 -460 542 -424Q537 -422 540 -415L721 -7Q724 0 714 0H596Q587 0 582 -7L411 -390Q408 -397 402 -397H141Q135 -397 135 -390V-7Q135 0 128 0H7Q0 0 0 -7Z"/></svg></span>
+    </span>
+  </a>
 
-p5: false
-site_script: true
----
+  <!-- an invisible filter that makes the letters look like wet ink (ff.js turns it on when the page
+       opens). what it does, step by step:
+         1. thicken the letters by a hair (feMorphology, "dilate"), so that thin strokes
+            survive the next two steps.
+         2. blur everything (feGaussianBlur). every letter spreads out into a soft cloud, and
+            where two letters are close, their clouds overlap and add up.
+         3. sharpen the cloud back into a solid shape (feColorMatrix). "0 0 0 30 -13.5" means:
+            the new solidity is 30 times the old one, minus 13.5. so anything with less than
+            45% cloud turns see-through and anything with more turns solid white, with a steep
+            jump in between so the edge is crisp. this makes round corners, and wherever two
+            clouds overlapped a solid bridge with a curved edge, like ink bleeding together.
+       the whole picture goes through the same steps, so the bridges and the letters have the
+       same soft edges. nothing sharp is laid on top.
+       the sizes of the thickening and the blur are set by ff.js (STICK_RADIUS); the 1 and 1
+       below are only placeholders.
+       the second filter, "sticky-enter", is for the ENTER button, and it is a different kind: it does
+       NOT soften the letters. its blur size is changed by ff.js as the mouse comes and goes, which is
+       what makes the button get stickier smoothly. it works out where two letters are so close that they would
+       bridge (blur and sharpen to swell them so the gap fills in, then blur and sharpen
+       harder to shrink the swollen shapes back, which keeps the bridge but gives the letters
+       their normal size again) and then lays the original, perfectly sharp letters on top
+       (feMerge). so the letters stay crisp, and only the join between them is added.
+       the button is much smaller than the word, so it has its own blur size (ff.js sets both). -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="sticky" color-interpolation-filters="sRGB" x="-30%" y="-30%" width="160%" height="160%">
+      <feMorphology operator="dilate" radius="1"/>
+      <feGaussianBlur stdDeviation="1"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 1   0 0 0 0 1   0 0 0 0 1   0 0 0 30 -13.5"/>
+    </filter>
+    <filter id="sticky-enter" color-interpolation-filters="sRGB" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="1"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 1   0 0 0 0 1   0 0 0 0 1   0 0 0 40 -4"/>
+      <feGaussianBlur stdDeviation="1"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 1   0 0 0 0 1   0 0 0 0 1   0 0 0 40 -35" result="bridges"/>
+      <feMerge>
+        <feMergeNode in="bridges"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </svg>
 
-<div class="_row type__display">
-    <span class="link __nowrap __center_text __set__huge __expanding_text"><a href="{{ '/one/'  | relative_url }}">one</a></span>
-</div>
-<div class="_row type__display">
-    <span class="link __nowrap __center_text __set__huge __expanding_text"><a href="{{ '/two/'  | relative_url }}" class="green-link">two</a></span>
-</div>
-<div class="_row type__display">
-    <span class=" link __nowrap __center_text __set__huge __expanding_text"><a href="{{ '/red/'  | relative_url }}" class="red-link">red</a></span>
-</div>
-<div class="_row type__display">
-    <span class="link __nowrap __center_text __set__huge __expanding_text"><a href="{{ '/blue/'  | relative_url }}" class="blue-link">blue</a></span>
-</div>
-
+  <script src="assets/scripts/ff.js?v=18"></script>
+</body>
+</html>

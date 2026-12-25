@@ -1,0 +1,214 @@
+/* style.css : a black page cut by one horizontal and one vertical line,
+ * drawn with characters ( ─ and │ ). the top-left panel is always a square.
+ * lines.js creates the characters and places them; this file styles them. */
+
+@font-face {
+  font-family: "agave";
+  src: url("fonts/AgaveNerdFontMono-Regular.woff");
+}
+
+:root {
+  color-scheme: dark;     /* tells the browser (and extensions) this page is dark */
+}
+
+body {
+  margin: 0;
+  background: black;
+  color: white;
+  font: 20px / 1 "agave", monospace;    /* size / line-height, then font */
+  overflow: hidden;
+}
+
+/* the box that holds both lines: as big as the window, clicks pass through it. */
+#lines {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* each line is a layer covering the window. the characters inside it are
+   placed one by one by lines.js. */
+.line {
+  position: fixed;
+  inset: 0;                             /* all four edges at 0: fill the window */
+  pointer-events: none;                 /* clicks pass through */
+}
+
+.line span {
+  position: absolute;
+  top: 0;
+  left: 0;                              /* start at the corner; lines.js moves it */
+}
+
+/* when a character is told to move, glide there instead of jumping.
+   lines.js gives every character its own delay, so they move one after
+   another: a cascade. this class is only added after the first drawing,
+   so the page does not animate when it first opens. */
+.animate .line span {
+  transition: transform 0.6s cubic-bezier(.2, .3, .5, 1);
+}
+
+/* people who asked their computer for less motion get no animation */
+@media (prefers-reduced-motion: reduce) {
+  .animate .line span { transition: none; }
+}
+
+
+/* ==========================================================================
+   THE f.f IN THE CORNER
+   ========================================================================== */
+
+/* the letters are not text: ff.js draws each one as a little picture (an
+   <svg>) of the letter's outline. a browser setting like "don't let pages
+   choose their fonts" changes text, but it cannot change a picture, so the
+   letters look the same for everyone.
+
+   position: fixed means "pinned to the window, not to the page". top and left
+   are the distance from the window's top and left edges, so it is always in
+   the upper corner. that corner is inside the main square, because the square
+   is the top-left panel of the window.
+
+   "!important" means "this rule wins over other rules". extensions that
+   restyle pages usually add rules of their own, and this makes ours win. */
+#logo {
+  position: fixed;
+  top: 14px;
+  left: 20px;
+  font-size: 46px !important;     /* 1em below means 36px */
+  line-height: 1 !important;
+  color: white !important;
+  background: none !important;
+  forced-color-adjust: none;       /* also ignore "high contrast" color modes */
+  pointer-events: none;            /* the mouse passes straight through it */
+  user-select: none;
+  display: flex;                   /* put the letters side by side... */
+  align-items: flex-end;           /* ...all sitting on the same baseline */
+}
+
+/* one letter. ff.js gives each span a width that fits its letter.
+   margin-right is the space after it: smaller = letters closer together. */
+#logo span {
+  display: block;
+  margin-right: 0.05em;
+}
+
+#logo svg {
+  display: block;
+  height: 1.17em;                  /* the drawing is 1170 units tall: 1 unit = 1/1000 em */
+  overflow: visible;               /* a letter may draw a little outside its own box (the crossbar bridge) */
+  fill: currentColor;              /* fill the outline with the text color (white) */
+}                                  /* (its width is set by ff.js, so the letter keeps its natural shape) */
+
+/* ff.js adds the name "tight" to the logo just after it first places the letters.
+   from then on, when a letter changes, the space it takes in the row (its width and
+   the margin after it) can glide to its new size over --glide seconds (1.6 on the main page) instead of jumping.
+   ff.js only lets this happen when the row is getting wider, so letters spread apart
+   slowly but never visibly slide together (when the row gets narrower ff.js turns
+   the glide off for that one change). the f's are lifted or lowered into line at
+   once, with no glide, so they have no "transform" in this list on purpose. */
+#logo.tight span {
+  transition: margin-right var(--glide, 1.6s) ease, margin-left var(--glide, 1.6s) ease, width var(--glide, 1.6s) ease;   /* ff.js sets --glide */
+}
+
+/* when the page opens (and STICK_RADIUS is above 0), ff.js adds the name "sticky" to
+   the logo and to the box that holds the lines. "filter: url(#...)" runs everything
+   inside through one of the filters defined in index.html, which melts nearby
+   shapes together. */
+#logo.sticky {
+  filter: url(#sticky);
+}
+
+#lines.sticky {
+  filter: url(#sticky-lines);
+}
+
+
+/* ================= the landing page (index.html) ================= */
+/* body.landing means "<body class="landing">". these rules are more specific than the
+   ones above, so they win on that page and the main page stays as it was. */
+
+/* the word: huge, in the middle of the window. the logo is a box as wide as the window, and the
+   period sits exactly in the middle of that box (see below), so the period is the fixed point of the word.
+   - top: where the period's baseline is (translateY(-71.8%) lifts the box by the 71.8% of its height
+     that is above the baseline, so the baseline lands on "top").
+   - --shift (set by ff.js, in em) slides the box sideways so that the word starts out centred. the
+     period is longer to its left ("fractal") than to its right ("fish").
+   - --fit (set by ff.js, a number up to 1) shrinks the word when a wide font would make it too wide.
+     it shrinks around the period (transform-origin), so the period does not move.
+   (a change of --fit is slow and smooth: see the "tight" rule below.) */
+body.landing #logo {
+  top: 52%;
+  left: 0;
+  width: 100vw;
+  font-size: 24vw !important;
+  transform-origin: 50% 71.8%;
+  transform: translate(calc(var(--shift, 0) * 1em), -71.8%) scale(var(--fit, 1));
+}
+
+/* the word only glides when --fit changes after the first placement (ff.js adds "tight" once the
+   first placement is done), so it never slides into place when the page opens. */
+body.landing #logo.tight {
+  transition: transform var(--glide, 1.6s) ease;
+}
+
+/* the two boxes of letters, one each side of the period. "flex: 1 1 0" means: both take an equal share
+   of whatever room is left, so the period between them lands exactly in the middle. the letters
+   before the period are pushed against it from the left (flex-end), the letters after it from the
+   right (flex-start). "min-width: 0" lets a box be narrower than its letters, so a wide
+   font can never push the period off its spot. */
+body.landing #logo > div {
+  display: flex;
+  align-items: flex-end;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+body.landing #logo > div:first-child {
+  justify-content: flex-end;
+}
+
+body.landing #logo > div:last-child {
+  justify-content: flex-start;
+}
+
+/* the ENTER button: just the word, no box. the letters are separate pictures in a row.
+   the padding is invisible: it only makes the button easier to point at. */
+#enter {
+  position: fixed;
+  left: 50%;
+  bottom: 12vh;
+  transform: translateX(-50%);
+  display: block;
+  padding: 28px 44px;
+  font-size: 22px;                 /* the letters are drawn 1em tall */
+  line-height: 1;
+  color: white;
+}
+
+#enter-word {
+  display: flex;                   /* letters side by side... */
+  align-items: flex-end;           /* ...on one line */
+  filter: url(#sticky-enter);      /* always a little sticky: close letters bridge (see index.html) */
+}
+
+#enter-word span {
+  display: block;
+  margin-right: var(--space, 0.04em);   /* ff.js changes --space smoothly: small at rest, wider when the mouse is over the button */
+}
+
+#enter-word span:last-child {
+  margin-right: 0;
+}
+
+#enter svg {
+  display: block;
+  height: 1em;
+  fill: currentColor;
+  overflow: visible;
+}
+
+#enter:focus-visible {
+  outline: 1px dashed white;
+  outline-offset: 2px;
+}
+
