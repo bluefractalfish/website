@@ -8,15 +8,20 @@
   <meta name="color-scheme" content="dark">
 
   <script>document.documentElement.className = "js"</script>   <!-- lets style.css tell "javascript is on" (see ".js" there) -->
-  <link rel="stylesheet" href="style.css?v=26">
+  <link rel="stylesheet" href="style.css?v=27">
 </head>
 
 <body data-page="main">
+
+  <!-- the lava lamp: a white blob behind everything, sitting over the f.f in the corner. lava.js draws it onto this canvas,
+       and style.css stretches the canvas over the whole window. data-over says which element the blob sits over: the f.f.
+       data-scale makes the blob 0.8 times as big as normal. the file is the same one that quinnet uses: see the top of lava.js. -->
+  <canvas id="lava" aria-hidden="true" data-over="logo" data-scale="0.8"></canvas>
   <div id="logo">f.f</div>
 
   <!-- two 16 x 16 grids in the middle of the page, side by side with a gap between them. grid.js fills the left one with
-       256 letters that keep changing letter, font and case, and the right one with 256 digits that are all live
-       readings of the nanosecond clock (since the page loaded) and that keep changing font. their size, place and gap are set in
+       256 letters that keep changing letter, font and case, and the right one with 256 digits that together show the
+       number of nanoseconds since the page loaded and that keep changing font. their size, place and gap are set in
        style.css ("#grids"), and never change. -->
   <div id="grids" aria-hidden="true">
     <div id="letters" class="grid"></div>
@@ -67,7 +72,8 @@
     </filter>
   </svg>
 
-  <script src="assets/scripts/ff.js?v=26"></script>
-  <script src="assets/scripts/grid.js?v=26"></script>
+  <script src="assets/scripts/ff.js?v=27"></script>
+  <script src="assets/scripts/grid.js?v=27"></script>
+  <script src="assets/scripts/lava.js?v=27"></script>
 </body>
 </html>

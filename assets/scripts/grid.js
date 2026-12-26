@@ -1,7 +1,7 @@
 // grid.js : two 16 x 16 grids in the middle of the main page, side by side with a gap between them.
 //   - the LETTERS grid (left): 256 letters. every letter keeps changing: its letter, its font and its case (capital or small).
-//   - the NUMBERS grid (right): 256 digits read from the nanosecond clock (the time since the page was loaded). ALL of them
-//     change all the time, and the font of every digit keeps changing too.
+//   - the NUMBERS grid (right): 256 digits that together show the number of NANOSECONDS since the page was loaded,
+//     counting up while you watch. only the font of every digit keeps changing.
 // the grids never change size or place, their characters touch each other, and where they touch they stick together
 // like wet ink.
 //
@@ -23,19 +23,16 @@
 //        in the numbers grid a change is only a new font (the digit itself is decided by the number).
 //   6. most font changes go to a font that LOOKS LIKE the old one (GRID_SIMILAR lists the closest look-alikes), so the
 //      characters morph gradually. now and then (GRID_JUMP_CHANCE) a change jumps to a font that looks nothing like it.
-//   7. the numbers: performance.now() is the time in milliseconds since the page started loading, with a fraction.
-//      multiplied by a million it is nanoseconds. the clock can only show a number of that size with a few digits that
-//      move (the digits at the front of a big number are zeros, and a page is not allowed to read the last few
-//      digits exactly), so a whole grid of 256 digits could never all change if it showed ONE number. so instead every
-//      cell shows the same digit, the fastest one that really moves (the one for the thousandths of a second), but
-//      read at a different moment: the bottom right cell shows it right now, the cell before it shows it a few
-//      thousandths of a second ago, the one before that a little earlier still, and so on back to the top left cell.
-//      the cells are a ribbon of the clock's recent past, running across the rows like text, and as time goes by every
-//      digit moves on, so the whole grid keeps changing.
+//   7. the number: performance.now() is the time in milliseconds since the page started loading, with a fraction.
+//      multiplied by a million it is nanoseconds. we write that number out with zeros in front until it has 256
+//      digits, and give one digit to each cell, reading across and down like a page: so the last digit, the one
+//      that counts fastest, is in the bottom right corner, and the empty places at the start are zeros. the number
+//      is looked at again before every picture the screen draws (about 60 times a second), and only the cells whose
+//      digit changed are drawn again.
 //
 // one honest note about "nanoseconds": for safety, browsers round the time they give to a web page (to about a thousandth
-// of a second in Firefox and a ten-thousandth in Chrome), so a page cannot read the real nanoseconds. the digit we show
-// is the one just above that rounding, which is as fast as a page can honestly go.
+// of a second in Firefox and a ten-thousandth in Chrome), so the last few digits of the number are always 0. a web
+// page cannot read the real nanoseconds.
 //
 // people who asked their computer for less motion get a letters grid that does not change, and a numbers grid whose
 // number moves once a second and whose fonts do not change.
@@ -46,8 +43,6 @@
 const GRID_SIZE = 16;              // 16 columns and 16 rows, so 256 characters in each grid. (the css, "#grids", has the same number: change both)
 const GRID_FASTEST = 150;          // a cell waits at least this long (in milliseconds) before changing...
 const GRID_SLOWEST = 3000;         // ...and at most this long
-const GRID_NUMBER_STEP = 6.18;     // numbers grid: how many thousandths of a second before the next cell its moment is. (not a round number, so the digits form no regular pattern)
-const GRID_NUMBER_EVERY = 33;      // numbers grid: the digits are updated at most this often (in milliseconds). 33 is about 30 times a second
 const GRID_LETTER_CHANCE = 0.4;    // letters grid: chance that a change also picks a NEW LETTER (4 in 10). otherwise the letter stays
 const GRID_CAPITAL_CHANCE = 0.5;   // letters grid: chance that a change gives a capital letter
 const GRID_SIMILAR_COUNT = 5;      // a "look-alike" change picks among this many of the closest fonts
@@ -134,43 +129,34 @@ function gridStartLetters(grid) {
 function gridStartNumbers(grid) {
   const cells = gridMakeCells(grid);
 
-  // the digit that cell number "i" shows when the clock reads "now" (in milliseconds). the last cell shows the clock right now,
-  // the one before it shows the clock GRID_NUMBER_STEP milliseconds earlier, and so on. we take the digit for the thousandths
-  // of a second: "Math.floor(moment)" throws away the fraction, and "% 10" keeps only the last digit of what is left
-  // (the extra "+ 10) % 10" keeps the answer from going below 0 for moments before the page loaded)
-  function digitAt(now, i) {
-    const moment = now - (cells.length - 1 - i) * GRID_NUMBER_STEP;
-    return String(((Math.floor(moment) % 10) + 10) % 10);
+  // the number: nanoseconds since the page was loaded, with zeros in front until it fills the grid
+  function nanoseconds() {
+    return BigInt(Math.round(performance.now() * 1e6)).toString().padStart(GRID_SIZE * GRID_SIZE, "0");
   }
 
-  // update: give every cell its digit for the time now, and draw again the cells whose digit changed
-  function update(now) {
+  // update: give every cell its digit of the number now, and draw again only the cells whose digit changed
+  function update() {
+    const digits = nanoseconds();
     for (let i = 0; i < cells.length; i++) {
-      const digit = digitAt(now, i);
-      if (cells[i].character !== digit) {
-        cells[i].character = digit;
+      if (cells[i].character !== digits[i]) {
+        cells[i].character = digits[i];
         gridDraw(cells[i]);
       }
     }
   }
 
   cells.forEach(gridNewFont);                                          // every cell starts in a random font
-  update(performance.now());                                           // and shows its first digit
+  update();                                                            // and shows its first digit
 
-  if (gridStill()) {                                                   // people who want no motion: the digits move once a second, the fonts stay
-    setInterval(() => update(performance.now()), 1000);
+  if (gridStill()) {                                                   // people who want no motion: the number moves once a second, the fonts stay
+    setInterval(update, 1000);
     return;
   }
 
-  // the digits: look at the clock again before every picture the screen draws, but only update when GRID_NUMBER_EVERY has
-  // passed. requestAnimationFrame means "call me just before the screen is drawn next" (and it stops by itself when the
-  // tab is hidden, so it costs nothing then). it gives us the time as an argument.
-  let last = 0;
-  function tick(now) {
-    if (now - last >= GRID_NUMBER_EVERY) {
-      last = now;
-      update(now);
-    }
+  // the number: look at it again before every picture the screen draws. requestAnimationFrame means "call me just
+  // before the screen is drawn next" (and it stops by itself when the tab is hidden, so it costs nothing then)
+  function tick() {
+    update();
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);

@@ -7,9 +7,14 @@
   <meta name="darkreader-lock">
   <meta name="color-scheme" content="dark">
   <script>document.documentElement.className = "js"</script>   <!-- lets style.css tell "javascript is on" (see ".js" there) -->
-  <link rel="stylesheet" href="style.css?v=26">
+  <link rel="stylesheet" href="style.css?v=27">
 </head>
 <body class="landing" data-page="landing">
+
+  <!-- the lava lamp: a white blob behind everything. lava.js draws it onto this canvas, and style.css stretches the canvas
+       over the whole window. data-over says which element the blob sits over: the word. data-scale makes the blob 1.6 times
+       as big as normal, to suit a big word. the file is the same one that quinnet uses: see the top of lava.js. -->
+  <canvas id="lava" aria-hidden="true" data-over="logo" data-scale="1.6"></canvas>
 
   <!-- the word. ff.js replaces this text with one drawing per letter and keeps changing their
        fonts, slowly, until someone presses ENTER. (the text stays for anyone without javascript.) -->
@@ -45,7 +50,8 @@
     </filter>
   </svg>
 
-  <script src="assets/scripts/ink.js?v=26"></script>
-  <script src="assets/scripts/ff.js?v=26"></script>
+  <script src="assets/scripts/ink.js?v=27"></script>
+  <script src="assets/scripts/ff.js?v=27"></script>
+  <script src="assets/scripts/lava.js?v=27"></script>
 </body>
 </html>

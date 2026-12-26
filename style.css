@@ -22,6 +22,41 @@ body {
 }
 
 /* ==========================================================================
+   THE LAVA LAMP
+   lava.js draws a white blob on the <canvas id="lava"> in each page (its outline is made of smooth vector curves, and
+   the canvas has one pixel for every real pixel of the screen, so the edge is razor sharp). here the canvas is just
+   stretched over the whole window, behind everything: "fixed" keeps it in place, "inset: 0" glues all four sides to
+   the edges of the window, and "z-index: -1" puts it behind the rest. the mouse passes straight through it.
+   ========================================================================== */
+
+#lava {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* the words are white, and so is the blob, so where they cross the words would vanish. "mix-blend-mode: difference"
+   mixes an element with whatever is behind it by taking the difference of the colors: white on black stays white, but
+   white on white becomes black. so every word and picture on top of the blob turns black exactly where it is over it,
+   and you can always read it. the grids of the main page are on the list too. */
+#logo,
+#enter,
+#grids {
+  mix-blend-mode: difference;
+}
+
+/* the blob reacts to the mouse (lava.js listens for it), so on a touch screen the page must not scroll or select
+   text when you drag */
+body {
+  touch-action: none;
+  user-select: none;
+}
+
+
+/* ==========================================================================
    THE f.f IN THE CORNER
    ========================================================================== */
 
@@ -213,6 +248,7 @@ body.landing #logo > div:last-child {
    transforms (the word is already moved and scaled by "transform" above). 110vh is a bit more than the
    height of the window, so it ends up completely out of sight. --leave is the time, written by ff.js
    (LEAVE_SECONDS). the curve starts slowly, speeds up, and settles, so it feels like a heavy page being pulled. */
+body.leaving #lava,
 body.leaving #enter,
 body.landing.leaving #logo.tight {
   translate: 0 110vh;
