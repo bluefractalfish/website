@@ -1,6 +1,8 @@
-/* style.css : a black page cut by one horizontal and one vertical line,
- * drawn with characters ( ─ and │ ). the top-left panel is always a square.
- * lines.js creates the characters and places them; this file styles them. */
+/* style.css : a black page with white drawings.
+ *   - the landing page (index.html): the huge word "fractal.fish" and the ENTER button.
+ *   - the main page (main.html): the two f's in the corner.
+ * the letters are SVG drawings made by ff.js, melted together by a filter defined in the html files.
+ * the file goes from the general (the page) to the specific (the logo, the landing page, ENTER). */
 
 @font-face {
   font-family: "agave";
@@ -18,41 +20,6 @@ body {
   font: 20px / 1 "agave", monospace;    /* size / line-height, then font */
   overflow: hidden;
 }
-
-/* the box that holds both lines: as big as the window, clicks pass through it. */
-#lines {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-}
-
-/* each line is a layer covering the window. the characters inside it are
-   placed one by one by lines.js. */
-.line {
-  position: fixed;
-  inset: 0;                             /* all four edges at 0: fill the window */
-  pointer-events: none;                 /* clicks pass through */
-}
-
-.line span {
-  position: absolute;
-  top: 0;
-  left: 0;                              /* start at the corner; lines.js moves it */
-}
-
-/* when a character is told to move, glide there instead of jumping.
-   lines.js gives every character its own delay, so they move one after
-   another: a cascade. this class is only added after the first drawing,
-   so the page does not animate when it first opens. */
-.animate .line span {
-  transition: transform 0.6s cubic-bezier(.2, .3, .5, 1);
-}
-
-/* people who asked their computer for less motion get no animation */
-@media (prefers-reduced-motion: reduce) {
-  .animate .line span { transition: none; }
-}
-
 
 /* ==========================================================================
    THE f.f IN THE CORNER
@@ -74,7 +41,7 @@ body {
   position: fixed;
   top: 14px;
   left: 20px;
-  font-size: 46px !important;     /* 1em below means 36px */
+  font-size: 46px !important;     /* "1em" in the rules below means this size */
   line-height: 1 !important;
   color: white !important;
   background: none !important;
@@ -83,6 +50,15 @@ body {
   user-select: none;
   display: flex;                   /* put the letters side by side... */
   align-items: flex-end;           /* ...all sitting on the same baseline */
+  font-family: sans-serif;         /* the plain-text placeholder shown before ff.js runs. (not the big
+                                      Agave font: that would be a 1.5 MB download for a split second.) */
+}
+
+/* ff.js replaces the placeholder text with drawings and then adds the name "tight". until then, if
+   javascript is on (the html file adds the name "js" to <html>), hide the plain text so that it never
+   flashes before the drawings appear. */
+.js #logo:not(.tight) {
+  visibility: hidden;
 }
 
 /* one letter. ff.js gives each span a width that fits its letter.
@@ -111,15 +87,10 @@ body {
 }
 
 /* when the page opens (and STICK_RADIUS is above 0), ff.js adds the name "sticky" to
-   the logo and to the box that holds the lines. "filter: url(#...)" runs everything
-   inside through one of the filters defined in index.html, which melts nearby
-   shapes together. */
+   the logo. "filter: url(#...)" runs everything inside through one of the filters defined
+   in the html file, which melts nearby shapes together. */
 #logo.sticky {
   filter: url(#sticky);
-}
-
-#lines.sticky {
-  filter: url(#sticky-lines);
 }
 
 
@@ -151,6 +122,15 @@ body.landing #logo.tight {
   transition: transform var(--glide, 1.6s) ease;
 }
 
+/* the landing page thickens its letters by a hair before the filter melts them (see index.html, step 1).
+   an outline of the same colour does that. its width is in drawing units: 1000 = the height of the text.
+   "round" joins keep the corners of sharp serifs from growing little spikes. */
+body.landing #logo svg {
+  stroke: currentColor;
+  stroke-width: 14px;
+  stroke-linejoin: round;
+}
+
 /* the two boxes of letters, one each side of the period. "flex: 1 1 0" means: both take an equal share
    of whatever room is left, so the period between them lands exactly in the middle. the letters
    before the period are pushed against it from the left (flex-end), the letters after it from the
@@ -171,8 +151,8 @@ body.landing #logo > div:last-child {
   justify-content: flex-start;
 }
 
-/* the ENTER button: just the word, no box. the letters are separate pictures in a row.
-   the padding is invisible: it only makes the button easier to point at. */
+/* the ENTER button: just the word, no box. the padding is invisible: it only makes the button easier to point at.
+   (what makes it wet ink is class="ink" on the link, see the next block.) */
 #enter {
   position: fixed;
   left: 50%;
@@ -185,30 +165,118 @@ body.landing #logo > div:last-child {
   color: white;
 }
 
-#enter-word {
+/* WET INK WORDS: any element with class="ink" (ink.js turns its text into a row of letter pictures).
+   put the class on anything and set a font-size. the letters sit close together; ink.js gives each word its own
+   filter that bridges close letters and spreads the ink when the mouse is over it. */
+.ink {
+  display: inline-block;
+  line-height: 1;
+  color: white;
+}
+
+.js .ink:not(.ink-ready) {
+  visibility: hidden;              /* hidden until ink.js has drawn the letters, so the plain text never flashes */
+}
+
+.ink-word {
   display: flex;                   /* letters side by side... */
   align-items: flex-end;           /* ...on one line */
-  filter: url(#sticky-enter);      /* always a little sticky: close letters bridge (see index.html) */
 }
 
-#enter-word span {
+.ink-word span {
   display: block;
-  margin-right: var(--space, 0.04em);   /* ff.js changes --space smoothly: small at rest, wider when the mouse is over the button */
+  margin-right: var(--space, 0.02em);   /* ink.js changes --space smoothly: small at rest, wider when the mouse is over the word */
 }
 
-#enter-word span:last-child {
+.ink-word span:last-child {
   margin-right: 0;
 }
 
-#enter svg {
+.ink-word .gap {
+  width: 0.335em;                  /* a space between two words */
+}
+
+.ink svg {
   display: block;
   height: 1em;
   fill: currentColor;
   overflow: visible;
 }
 
-#enter:focus-visible {
+.ink:focus-visible {
   outline: 1px dashed white;
   outline-offset: 2px;
 }
 
+/* clicking ENTER (ff.js adds the name "leaving" to <body>): the whole page, that is the word and the button,
+   slides down off the bottom of the window. "translate" moves something without touching its other
+   transforms (the word is already moved and scaled by "transform" above). 110vh is a bit more than the
+   height of the window, so it ends up completely out of sight. --leave is the time, written by ff.js
+   (LEAVE_SECONDS). the curve starts slowly, speeds up, and settles, so it feels like a heavy page being pulled. */
+body.leaving #enter,
+body.landing.leaving #logo.tight {
+  translate: 0 110vh;
+  transition: translate var(--leave, 2s) cubic-bezier(.65, 0, .35, 1);
+}
+
+/* the f's on the main page fade in when the page opens (ff.js adds the name "tight" when they are drawn).
+   the fade is on the whole logo, after its filter, so it is smooth. */
+body[data-page="main"] #logo.tight {
+  animation: appear 0.9s ease both;
+}
+@keyframes appear {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* THE GRIDS (main page): two grids of 16 columns and 16 rows, side by side in the middle of the window, with a gap between
+   them. grid.js puts one picture in each of the 256 cells of each grid. the two grids sit in one box, "#grids", that is
+   centered on the page: a flexbox (display: flex) puts its children side by side, and "gap" is the space between them.
+   each grid is a square, and "1fr" (one equal share of the space) makes all 256 of its cells exactly the same size. what is drawn
+   inside a cell can never change the size of the cell, so a grid always keeps the same dimensions. */
+#grids {
+  --gap: 5vmin;                    /* the space between the two grids. vmin is 1% of the shorter side of the window */
+  --size: min(calc((100vw - 8vmin - var(--gap)) / 2), 70vh, 640px);   /* the side of one grid: two of them and the gap must fit the window's width, and it is never taller than 70% of the window or over 640px */
+  --ink: url(#grid-ink);           /* the digits stick together where they touch: the filter is in main.html (grid.js can turn it off) */
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);          /* the corner is at the middle of the window: move back by half the size */
+  display: flex;                   /* the grids side by side... */
+  gap: var(--gap);                 /* ...with this much space between them */
+  color: white !important;         /* the same rules as #logo: nothing a browser or extension does can change the look */
+  forced-color-adjust: none;
+  pointer-events: none;            /* the mouse passes straight through it */
+  user-select: none;
+  animation: appear 0.9s ease both;          /* fades in, like the f.f (see "appear" above) */
+}
+
+#grids .grid {
+  width: var(--size);
+  aspect-ratio: 1;                 /* as tall as it is wide */
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  grid-template-rows: repeat(16, 1fr);
+  filter: var(--ink);
+}
+
+#grids svg {
+  display: block;
+  width: 100%;                     /* every picture fills its cell... */
+  height: 100%;
+  overflow: visible;               /* ...but the tail of a g may reach a little past it */
+  fill: currentColor;
+}
+
+/* people who asked their computer for less motion: letters jump to their new places, the word does not
+   glide when its size is fixed to the window, and the f's do not fade in. */
+@media (prefers-reduced-motion: reduce) {
+  #logo.tight span,
+  body.landing #logo.tight {
+    transition: none;
+  }
+  body[data-page="main"] #logo.tight,
+  #grids {
+    animation: none;
+  }
+}

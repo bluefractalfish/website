@@ -5,8 +5,9 @@
 //     middle of the window. every letter keeps changing font and case (capital or
 //     small), forever, until someone presses ENTER. the letters slide into their new
 //     places and melt into each other, like ink. the period never moves: it stays in
-//     one spot, and the letters grow and shrink around it. the ENTER button is a little
-//     sticky, and gets stickier and wider-spaced when the mouse is over it.
+//     one spot, and the letters grow and shrink around it. (the ENTER button itself is
+//     in ink.js.) pressing ENTER slides the whole page down, off the bottom of the
+//     window, and then opens the main page.
 //   - the MAIN page (main.html) shows only the two f's (KEEP) in the top corner. they
 //     change font at random moments whenever the mouse moves. the two f's never use
 //     the same font as each other, and they sit together: they are lined up along
@@ -34,7 +35,7 @@ const KEEP = [0, 8];        // the letters of the word that the main page shows.
                                // f(0) r(1) a(2) c(3) t(4) a(5) l(6) .(7) f(8) i(9) s(10) h(11)
                                // so [0, 7, 8] would show the first f, the dot and the second f.
 
-const GAP_MIN = 0.00;          // after the intro, the clear space between the two f's is picked at
+const GAP_MIN = -0.03;          // after the intro, the clear space between the two f's is picked at
 const GAP_MAX = 0.00;          // random between these two (1 = the height of the text), each time a font changes
 
 const CROSSBAR_HEIGHT = -420;  // every f's crossbar is moved to this height, so all the crossbars line up on one line.
@@ -47,7 +48,7 @@ const OVERLAP_LIMIT = 0.30;    // the two f's are always placed so their crossba
                                // overlap under this limit (in em), when there is a choice. 0 = pick only
                                // fonts that do not overlap at all, 0.3 = any font will do.
 
-const STICK_RADIUS = 0.05;     // how liquid the two f's are, as a share of the text size. where they come
+const STICK_RADIUS = 0.03;     // how liquid the two f's are, as a share of the text size. where they come
                                // near each other they melt together, and the join is rounded like a
                                // drop of water with this radius. 0 = off (two separate letters),
                                // 0.015 = barely there, 0.03 = a thin join, 0.06 = thick and gooey
@@ -61,23 +62,18 @@ const CASE_CHANGE_CHANCE = 1;  // each time an f changes font, the chance (1 = a
 
 // ---- the landing page (index.html) ----
 // every letter changes font again and again. it waits a random time between changes:
-const LANDING_FASTEST = 200;  // at least this long (milliseconds)...
+const LANDING_FASTEST = 100;  // at least this long (milliseconds)...
 const LANDING_SLOWEST = 3200;  // ...and at most this long
-const LANDING_GLIDE = 1.6;     // seconds the letters take to slide into their new places
+const LANDING_GLIDE = 2.6;     // seconds the letters take to slide into their new places
 const LANDING_CAPITAL_CHANCE = 0.40;   // on the landing page every letter can be a capital: the chance each time one changes
 const PERIOD_FONT = "helvetica";       // the period on the landing page never changes: it is always drawn in this font
-const LANDING_WIDTH_STEP = 0.07;       // on the landing page a letter's new font (or case) may make it at most this much
+const LANDING_WIDTH_STEP = 3.17;       // on the landing page a letter's new font (or case) may make it at most this much
                                        // wider or narrower than it is now (in em, 1 = the height of the text). small steps
                                        // mean the letters around it only slide a little, and the word never has to resize.
 
-// the ENTER button: the letters are a little sticky all the time (the "rest" numbers), and when the
-// mouse is over the button they smoothly get stickier and further apart (the "hover" numbers).
-// the stickiness is a blur size, like STICK_RADIUS. the space between letters is in em.
-const ENTER_STICK_REST = 0.06;
-const ENTER_STICK_HOVER = 0.14;
-const ENTER_SPACE_REST = 0.02;
-const ENTER_SPACE_HOVER = 0.021;
-const ENTER_SECONDS = 0.5;     // how long that change takes
+// clicking ENTER slides the whole landing page (the word and the button) down off the bottom of the window.
+// LEAVE_SECONDS is how long that takes. then the main page opens and its f's fade in.
+const LEAVE_SECONDS = 2.1;
 
 const SIMILAR_COUNT = 5;       // when a letter changes font, its next font is picked at random from
                                // this many fonts that look the most like its current one.
@@ -242,62 +238,13 @@ function jointPaths(a, b) {
           flare(barB[1], +1, barB[3], barB[4], top - b.shift, bot - b.shift, barB[2] - barB[1]) + bridgeB];
 }
 
-// set how strong the ink effect is. the filters in index.html and main.html (named "sticky" and
-// "sticky-lines") work by blurring what they are given and then sharpening it again,
-// which fuses anything that is close together and rounds the join. the blur size is
-// worked out here from STICK_RADIUS and the text size, and used by both filters,
-// so the logo and the lines melt by the same amount.
+// set how strong the ink effect is. the filter in index.html and main.html (named "sticky")
+// works by blurring what it is given and then sharpening it again, which fuses anything
+// that is close together and rounds the join. the blur size is worked out here from
+// STICK_RADIUS and the text size.
 function setStickiness() {
   const textSize = parseFloat(getComputedStyle(document.getElementById("logo")).fontSize);   // in pixels
   setInk("sticky", STICK_RADIUS, textSize);
-  setEnter();                                  // the ENTER button (landing page only) has its own filter
-}
-
-// the ENTER button's look depends on one number, enterOpen: 0 = the mouse is not over it,
-// 1 = the mouse has been over it for a while. every number in between is a look half way there.
-// it sets two things: how sticky the letters are (the blur size of the "sticky-enter" filter
-// in index.html) and the space between the letters (a css variable, --space, that style.css uses).
-let enterOpen = 0;
-function setEnter() {
-  const enter = document.getElementById("enter");
-  if (!enter) return;                          // this page has no ENTER button
-  const mix = (rest, hover) => rest + (hover - rest) * enterOpen;       // a number part of the way from rest to hover
-  enter.style.setProperty("--space", mix(ENTER_SPACE_REST, ENTER_SPACE_HOVER) + "em");
-  setInk("sticky-enter", mix(ENTER_STICK_REST, ENTER_STICK_HOVER), parseFloat(getComputedStyle(enter).fontSize));
-}
-
-// make enterOpen glide between 0 and 1 when the mouse (or the keyboard) arrives and leaves.
-// "progress" moves at a steady speed towards the goal (so a quick pass of the mouse just
-// stops half way, and turns round smoothly). enterOpen is progress bent into an S-curve
-// ("smoothstep": slow at the start, faster in the middle, slow at the end).
-// requestAnimationFrame(f) means "run f just before the screen is drawn next", about 60 times a second.
-function startEnter() {
-  const enter = document.getElementById("enter");
-  if (!enter) return;
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;   // people who want no motion get a jump
-  let progress = 0, goal = 0, lastTime = null, running = false;
-
-  function frame(now) {
-    if (lastTime !== null) {
-      const step = (now - lastTime) / 1000 / ENTER_SECONDS;     // how much of the whole change fits in this frame
-      progress += Math.sign(goal - progress) * Math.min(step, Math.abs(goal - progress));
-    }
-    lastTime = now;
-    enterOpen = progress * progress * (3 - 2 * progress);
-    setEnter();
-    if (progress !== goal) requestAnimationFrame(frame);
-    else { running = false; lastTime = null; }
-  }
-
-  function go(newGoal) {
-    goal = newGoal;
-    if (calm) progress = goal;
-    if (!running) { running = true; requestAnimationFrame(frame); }
-  }
-  enter.addEventListener("pointerenter", () => go(1));
-  enter.addEventListener("pointerleave", () => go(0));
-  enter.addEventListener("focus", () => go(1));
-  enter.addEventListener("blur", () => go(0));
 }
 
 // size one ink filter (see index.html) for text of the given size: the blur is
@@ -309,11 +256,11 @@ function setInk(filterId, radius, textSize) {
     .forEach(thicken => thicken.setAttribute("radius", 0.005 * textSize));
 }
 
-// switch the melting on: add the name "sticky" to the logo and to the lines.
+// switch the melting on: add the name "sticky" to the logo.
 // style.css says what "sticky" means: run it through the filter.
 function startMelting() {
   if (STICK_RADIUS <= 0) return;
-  document.querySelectorAll("#logo, #lines").forEach(element => element.classList.add("sticky"));
+  document.getElementById("logo").classList.add("sticky");
   setStickiness();
 }
 
@@ -346,7 +293,7 @@ function startLogo() {
   // .filter() keeps only the items that pass a test; .slice(0, n) takes the first n.
   function newFont(piece) {
     let candidates = FONTS;                                          // no font yet: anything
-    if (piece.font) {
+    if (piece.font && LOOKS_LIKE[piece.font]) {                      // (a font that came from the landing page may have no list here)
       const lookAlikes = LOOKS_LIKE[piece.font];                     // its 20 closest, best first
       candidates = Math.random() < JUMP_CHANCE
         ? FONTS.filter(font => font !== piece.font && !lookAlikes.includes(font))   // jump
@@ -636,11 +583,35 @@ function startLogo() {
   }
   startMelting();
   logo.classList.add("tight");
-  if (landing) startEnter();
+  if (landing) startLeaving();
   addEventListener("resize", () => {           // the blur and the fitting are measured in pixels: redo them
     setStickiness();
     if (landing) fitWord();
   });
+
+
+  // ---- leaving the landing page (when ENTER is clicked) ----
+  // adding the name "leaving" to <body> makes style.css slide the word and the button down, off the
+  // bottom of the window (LEAVE_SECONDS). the letters carry on changing font while they go. when the page has
+  // gone, nothing is left on the screen but black, and we open main.html, where the f's fade in.
+  // clicks with a modifier key (ctrl, shift...) or the middle button are left alone, so "open in a
+  // new tab" still works. people who asked for less motion just get the link.
+  function startLeaving() {
+    const enter = document.getElementById("enter");
+    if (!enter || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    document.documentElement.style.setProperty("--leave", LEAVE_SECONDS + "s");
+    let clicked = false;
+    enter.addEventListener("click", event => {
+      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();                  // do not follow the link yet
+      if (clicked) return;                     // (a second click does nothing)
+      clicked = true;
+      document.body.classList.add("leaving");
+      setTimeout(() => { location.href = enter.href; }, LEAVE_SECONDS * 1000);
+    });
+    // if the browser brings this page back from its memory (the back button), start again from scratch
+    addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
+  }
 
 
   // ---- the mouse part (after the intro) ----
@@ -678,7 +649,7 @@ function startLogo() {
 
   function shuffle(piece) {
     setTimeout(() => {
-      change(piece);
+      if (!document.hidden) change(piece);     // nobody can see a hidden tab, so save the work
       shuffle(piece);                          // and again, for ever
     }, between(LANDING_FASTEST, LANDING_SLOWEST));
   }
