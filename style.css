@@ -1,8 +1,11 @@
-/* style.css : a black page with white drawings.
- *   - the landing page (index.html): the huge word "fractal.fish" and the ENTER button.
- *   - the main page (main.html): the two f's in the corner.
- * the letters are SVG drawings made by ff.js, melted together by a filter defined in the html files.
- * the file goes from the general (the page) to the specific (the logo, the landing page, ENTER). */
+/* style.css : the whole site is ONE page (index.html), so the address bar always says just "fractal.fish". the page has
+ * several "views", and only one is on show at a time:
+ *   landing      the huge word "fractal.fish" and the ENTER button
+ *   menu         the f.f in the corner, and four tiles: WRITING, CODES, PHOTOGRAPHY, ARTIFACTS
+ *   writing, codes, photography, artifacts     the page behind each tile (where your work will go)
+ * site.js switches the view by changing <body data-view="...">. the letters are SVG drawings made by ff.js and ink.js, melted
+ * together by filters defined in index.html.
+ * the file goes from the general (the page, the views) to the specific (the logos, the landing page, the tiles, the sections). */
 
 @font-face {
   font-family: "agave";
@@ -19,17 +22,44 @@ body {
   color: white;
   font: 20px / 1 "agave", monospace;    /* size / line-height, then font */
   overflow: hidden;
+  /* the lava reacts to the mouse (lava.js listens for it), so on a touch screen the page must not scroll or select
+     text when you drag. (the section pages turn this back on, see ".page" below) */
+  touch-action: none;
+  user-select: none;
 }
 
+
 /* ==========================================================================
-   THE LAVA LAMP
-   lava.js draws a white blob on the <canvas id="lava"> in each page (its outline is made of smooth vector curves, and
-   the canvas has one pixel for every real pixel of the screen, so the edge is razor sharp). here the canvas is just
-   stretched over the whole window, behind everything: "fixed" keeps it in place, "inset: 0" glues all four sides to
-   the edges of the window, and "z-index: -1" puts it behind the rest. the mouse passes straight through it.
+   THE VIEWS
+   an element with data-show="menu writing" (see index.html) is on show only in those views. everything else is hidden
+   with "display: none", which takes it out of the page completely. there is one rule per view: "[data-show]:not([data-show~=...])"
+   means "an element with a data-show list that does not contain this view's name".
    ========================================================================== */
 
-#lava {
+body[data-view="landing"] [data-show]:not([data-show~="landing"]),
+body[data-view="menu"] [data-show]:not([data-show~="menu"]),
+body[data-view="writing"] [data-show]:not([data-show~="writing"]),
+body[data-view="codes"] [data-show]:not([data-show~="codes"]),
+body[data-view="photography"] [data-show]:not([data-show~="photography"]),
+body[data-view="artifacts"] [data-show]:not([data-show~="artifacts"]) {
+  display: none !important;
+}
+
+@keyframes appear {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+
+/* ==========================================================================
+   THE LAVA LAMPS
+   lava.js draws a white blob on each <canvas class="lava"> (its outline is made of smooth vector curves, and the canvas has
+   one pixel for every real pixel of the screen, so the edge is razor sharp). the canvas is just stretched over the whole
+   window, behind everything: "fixed" keeps it in place, "inset: 0" glues all four sides to the edges of the window, and
+   "z-index: -1" puts it behind the rest. the mouse passes straight through it.
+   ========================================================================== */
+
+.lava {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -41,42 +71,27 @@ body {
 /* the words are white, and so is the blob, so where they cross the words would vanish. "mix-blend-mode: difference"
    mixes an element with whatever is behind it by taking the difference of the colors: white on black stays white, but
    white on white becomes black. so every word and picture on top of the blob turns black exactly where it is over it,
-   and you can always read it. the grids of the main page are on the list too. */
-#logo,
+   and you can always read it. (a colored picture turns into its opposite colors there.) */
+.logo,
 #enter,
-#grids {
+#tiles {
   mix-blend-mode: difference;
-}
-
-/* the blob reacts to the mouse (lava.js listens for it), so on a touch screen the page must not scroll or select
-   text when you drag */
-body {
-  touch-action: none;
-  user-select: none;
 }
 
 
 /* ==========================================================================
-   THE f.f IN THE CORNER
+   THE LOGOS: the f.f in the corner of the menu, and the huge word of the landing page
+   the letters are not text: ff.js draws each one as a little picture (an <svg>) of the letter's outline. a browser setting
+   like "don't let pages choose their fonts" changes text, but it cannot change a picture, so the letters look the same for
+   everyone.
+
+   position: fixed means "pinned to the window, not to the page".
+   "!important" means "this rule wins over other rules". extensions that restyle pages usually add rules of their own,
+   and this makes ours win.
    ========================================================================== */
 
-/* the letters are not text: ff.js draws each one as a little picture (an
-   <svg>) of the letter's outline. a browser setting like "don't let pages
-   choose their fonts" changes text, but it cannot change a picture, so the
-   letters look the same for everyone.
-
-   position: fixed means "pinned to the window, not to the page". top and left
-   are the distance from the window's top and left edges, so it is always in
-   the upper corner. that corner is inside the main square, because the square
-   is the top-left panel of the window.
-
-   "!important" means "this rule wins over other rules". extensions that
-   restyle pages usually add rules of their own, and this makes ours win. */
-#logo {
+.logo {
   position: fixed;
-  top: 14px;
-  left: 20px;
-  font-size: 46px !important;     /* "1em" in the rules below means this size */
   line-height: 1 !important;
   color: white !important;
   background: none !important;
@@ -92,57 +107,70 @@ body {
 /* ff.js replaces the placeholder text with drawings and then adds the name "tight". until then, if
    javascript is on (the html file adds the name "js" to <html>), hide the plain text so that it never
    flashes before the drawings appear. */
-.js #logo:not(.tight) {
+.js .logo:not(.tight) {
   visibility: hidden;
 }
 
 /* one letter. ff.js gives each span a width that fits its letter.
    margin-right is the space after it: smaller = letters closer together. */
-#logo span {
+.logo span {
   display: block;
   margin-right: 0.05em;
 }
 
-#logo svg {
+.logo svg {
   display: block;
   height: 1.17em;                  /* the drawing is 1170 units tall: 1 unit = 1/1000 em */
   overflow: visible;               /* a letter may draw a little outside its own box (the crossbar bridge) */
   fill: currentColor;              /* fill the outline with the text color (white) */
 }                                  /* (its width is set by ff.js, so the letter keeps its natural shape) */
 
-/* ff.js adds the name "tight" to the logo just after it first places the letters.
+/* ff.js adds the name "tight" to a logo just after it first places the letters.
    from then on, when a letter changes, the space it takes in the row (its width and
-   the margin after it) can glide to its new size over --glide seconds (1.6 on the main page) instead of jumping.
-   ff.js only lets this happen when the row is getting wider, so letters spread apart
-   slowly but never visibly slide together (when the row gets narrower ff.js turns
-   the glide off for that one change). the f's are lifted or lowered into line at
+   the margin after it) can glide to its new size over --glide seconds instead of jumping.
+   on the f.f ff.js only lets this happen when the row is getting wider, so letters spread apart
+   slowly but never visibly slide together. the f's are lifted or lowered into line at
    once, with no glide, so they have no "transform" in this list on purpose. */
-#logo.tight span {
-  transition: margin-right var(--glide, 1.6s) ease, margin-left var(--glide, 1.6s) ease, width var(--glide, 1.6s) ease;   /* ff.js sets --glide */
+.logo.tight span {
+  transition: margin-right var(--glide, 1.6s) ease, margin-left var(--glide, 1.6s) ease, width var(--glide, 1.6s) ease;
 }
 
-/* when the page opens (and STICK_RADIUS is above 0), ff.js adds the name "sticky" to
-   the logo. "filter: url(#...)" runs everything inside through one of the filters defined
-   in the html file, which melts nearby shapes together. */
-#logo.sticky {
-  filter: url(#sticky);
+/* when the page opens (and STICK_RADIUS is above 0), ff.js adds the name "sticky" to a
+   logo. "filter: url(#...)" runs everything inside through one of the filters defined
+   in index.html, which melts nearby shapes together. each logo has a filter of its own. */
+#word.sticky { filter: url(#sticky-word); }
+#logo.sticky { filter: url(#sticky-f); }
+
+
+/* ---------- the f.f in the corner of the menu ---------- */
+/* the top left of the window is inside the main square. "1em" in the rules above means the font-size here. the minimum size
+   gives the logo a box even before its letters are drawn, so the lava lamp can find the corner straight away. */
+#logo {
+  top: 14px;
+  left: 20px;
+  font-size: 46px !important;
+  min-width: 2em;
+  min-height: 1.17em;
+}
+
+/* the f's fade in when the menu opens (ff.js adds the name "tight" when they are drawn). the fade is on the whole logo,
+   after its filter, so it is smooth. */
+#logo.tight {
+  animation: appear 0.9s ease both;
 }
 
 
-/* ================= the landing page (index.html) ================= */
-/* body.landing means "<body class="landing">". these rules are more specific than the
-   ones above, so they win on that page and the main page stays as it was. */
-
-/* the word: huge, in the middle of the window. the logo is a box as wide as the window, and the
-   period sits exactly in the middle of that box (see below), so the period is the fixed point of the word.
+/* ---------- the huge word of the landing page ---------- */
+/* the logo is a box as wide as the window, and the period sits exactly in the middle of that box (see below), so the
+   period is the fixed point of the word.
    - top: where the period's baseline is (translateY(-71.8%) lifts the box by the 71.8% of its height
      that is above the baseline, so the baseline lands on "top").
    - --shift (set by ff.js, in em) slides the box sideways so that the word starts out centred. the
      period is longer to its left ("fractal") than to its right ("fish").
    - --fit (set by ff.js, a number up to 1) shrinks the word when a wide font would make it too wide.
      it shrinks around the period (transform-origin), so the period does not move.
-   (a change of --fit is slow and smooth: see the "tight" rule below.) */
-body.landing #logo {
+   (a change of --fit is slow and smooth: see "#word.tight" below.) */
+#word {
   top: 52%;
   left: 0;
   width: 100vw;
@@ -151,16 +179,26 @@ body.landing #logo {
   transform: translate(calc(var(--shift, 0) * 1em), -71.8%) scale(var(--fit, 1));
 }
 
-/* the word only glides when --fit changes after the first placement (ff.js adds "tight" once the
-   first placement is done), so it never slides into place when the page opens. */
-body.landing #logo.tight {
+/* the word only glides when --fit changes after the first placement (ff.js adds "tight" once the first placement is
+   done), so it never slides into place when the page opens. when it appears, it fades in (see "ready" below). */
+#word.tight {
   transition: transform var(--glide, 1.6s) ease;
+  animation: appear 1.4s ease both;
+}
+
+/* every change of a letter makes the letters beside it slide to their new places. on the landing page they ALWAYS slide,
+   narrower or wider (ff.js writes the new sizes and never snaps), with a curve that starts and ends gently, so the whole word
+   flows instead of twitching. (the numbers in cubic-bezier() shape the curve: it eases in and eases out.) */
+#word.tight span {
+  transition: margin-right var(--glide, 2.6s) cubic-bezier(.45, 0, .25, 1),
+              margin-left  var(--glide, 2.6s) cubic-bezier(.45, 0, .25, 1),
+              width        var(--glide, 2.6s) cubic-bezier(.45, 0, .25, 1);
 }
 
 /* the landing page thickens its letters by a hair before the filter melts them (see index.html, step 1).
    an outline of the same colour does that. its width is in drawing units: 1000 = the height of the text.
    "round" joins keep the corners of sharp serifs from growing little spikes. */
-body.landing #logo svg {
+#word svg {
   stroke: currentColor;
   stroke-width: 14px;
   stroke-linejoin: round;
@@ -171,20 +209,39 @@ body.landing #logo svg {
    before the period are pushed against it from the left (flex-end), the letters after it from the
    right (flex-start). "min-width: 0" lets a box be narrower than its letters, so a wide
    font can never push the period off its spot. */
-body.landing #logo > div {
+#word > div {
   display: flex;
   align-items: flex-end;
   flex: 1 1 0;
   min-width: 0;
 }
 
-body.landing #logo > div:first-child {
+#word > div:first-child {
   justify-content: flex-end;
 }
 
-body.landing #logo > div:last-child {
+#word > div:last-child {
   justify-content: flex-start;
 }
+
+/* LOADING. the landing page is built in a few steps (the scripts download, the first letters are placed, the lava is drawn).
+   if each piece appeared the moment it was ready, the page would pop and shuffle as it loads. so until ff.js has placed the
+   first letters (it then adds the name "ready" to <body>), ENTER and the lava are see-through, and then they fade in together
+   with the word. (without javascript nothing is hidden.) */
+.js body:not(.ready) #enter,
+.js body:not(.ready) #lava-word {
+  opacity: 0;
+}
+
+#enter,
+#lava-word {
+  transition: opacity 1.4s ease;
+}
+
+
+/* ==========================================================================
+   THE ENTER BUTTON AND "WET INK" WORDS
+   ========================================================================== */
 
 /* the ENTER button: just the word, no box. the padding is invisible: it only makes the button easier to point at.
    (what makes it wet ink is class="ink" on the link, see the next block.) */
@@ -243,60 +300,88 @@ body.landing #logo > div:last-child {
   outline-offset: 2px;
 }
 
-/* clicking ENTER (ff.js adds the name "leaving" to <body>): the whole page, that is the word and the button,
+/* clicking ENTER (ff.js adds the name "leaving" to <body>): the whole page, that is the word, the button and the lava,
    slides down off the bottom of the window. "translate" moves something without touching its other
    transforms (the word is already moved and scaled by "transform" above). 110vh is a bit more than the
    height of the window, so it ends up completely out of sight. --leave is the time, written by ff.js
    (LEAVE_SECONDS). the curve starts slowly, speeds up, and settles, so it feels like a heavy page being pulled. */
-body.leaving #lava,
+body.leaving #lava-word,
 body.leaving #enter,
-body.landing.leaving #logo.tight {
+body.leaving #word.tight {
   translate: 0 110vh;
   transition: translate var(--leave, 2s) cubic-bezier(.65, 0, .35, 1);
 }
 
-/* the f's on the main page fade in when the page opens (ff.js adds the name "tight" when they are drawn).
-   the fade is on the whole logo, after its filter, so it is smooth. */
-body[data-page="main"] #logo.tight {
-  animation: appear 0.9s ease both;
-}
-@keyframes appear {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
 
-/* THE GRIDS (main page): two grids of 16 columns and 16 rows, side by side in the middle of the window, with a gap between
-   them. grid.js puts one picture in each of the 256 cells of each grid. the two grids sit in one box, "#grids", that is
-   centered on the page: a flexbox (display: flex) puts its children side by side, and "gap" is the space between them.
-   each grid is a square, and "1fr" (one equal share of the space) makes all 256 of its cells exactly the same size. what is drawn
-   inside a cell can never change the size of the cell, so a grid always keeps the same dimensions. */
-#grids {
-  --gap: 5vmin;                    /* the space between the two grids. vmin is 1% of the shorter side of the window */
-  --size: min(calc((100vw - 8vmin - var(--gap)) / 2), 70vh, 640px);   /* the side of one grid: two of them and the gap must fit the window's width, and it is never taller than 70% of the window or over 640px */
-  --ink: url(#grid-ink);           /* the digits stick together where they touch: the filter is in main.html (grid.js can turn it off) */
+/* ==========================================================================
+   THE MENU: four tiles, two across and two down, in the middle of the window. every tile is a link that holds a label
+   (wet ink) and a square grid. the tiles sit in one box, "#tiles", that is centered on the page: a grid
+   (display: grid) with two equal columns, and "gap" is the space between them.
+   every grid is a square, and "1fr" (one equal share of the space) makes all 64 of its cells exactly the same size. what is drawn
+   inside a cell can never change the size of the cell, so a grid always keeps the same dimensions.
+   ========================================================================== */
+
+#tiles {
+  --gap: 18px;                     /* the space between the tiles */
+  --top: 72px;                     /* the room kept free at the top and the bottom (the f.f lives up there) */
+  --label: 34px;                   /* the room a label takes above its grid */
+  --size: min(calc((100vh - 2 * var(--top) - var(--gap) - 2 * var(--label)) / 2),   /* the side of a grid: two of them, their labels and the gap must fit the height of the window... */
+              calc((100vw - var(--gap) - 32px) / 2),                                /* ...and two of them must fit its width... */
+              400px);                                                               /* ...and a grid is never over 400px */
+  --ink: url(#grid-ink);           /* the characters stick together where they touch: the filter is in index.html (grid.js can turn it off) */
   position: fixed;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);          /* the corner is at the middle of the window: move back by half the size */
-  display: flex;                   /* the grids side by side... */
-  gap: var(--gap);                 /* ...with this much space between them */
-  color: white !important;         /* the same rules as #logo: nothing a browser or extension does can change the look */
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, var(--size));
+  gap: var(--gap);
+  color: white !important;         /* the same rules as .logo: nothing a browser or extension does can change the look */
   forced-color-adjust: none;
-  pointer-events: none;            /* the mouse passes straight through it */
+  pointer-events: none;            /* the mouse passes straight through the gaps (the tiles turn it back on, below) */
   user-select: none;
   animation: appear 0.9s ease both;          /* fades in, like the f.f (see "appear" above) */
 }
 
-#grids .grid {
+/* a tile: the label above the grid. the whole tile is the link. */
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: white;
+  text-decoration: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.tile:focus-visible {
+  outline: 1px dashed white;       /* the keyboard shows which tile is chosen */
+  outline-offset: 6px;
+}
+
+.tile .label {
+  margin: 0;
+  font-size: min(26px, calc(var(--size) / 8.6));     /* the letters are drawn 1em tall. smaller tiles get smaller labels, so PHOTOGRAPHY always fits */
+  align-self: flex-start;
+}
+
+.tile .grid {
   width: var(--size);
   aspect-ratio: 1;                 /* as tall as it is wide */
   display: grid;
-  grid-template-columns: repeat(16, 1fr);
-  grid-template-rows: repeat(16, 1fr);
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
   filter: var(--ink);
 }
 
-#grids svg {
+/* the PHOTOGRAPHY and ARTIFACTS grids are not made of cells: each is one picture (light.js and art.js), and neither wears the ink filter */
+.tile .picture {
+  display: block;
+  filter: none;
+}
+
+#tiles svg {
   display: block;
   width: 100%;                     /* every picture fills its cell... */
   height: 100%;
@@ -304,15 +389,66 @@ body[data-page="main"] #logo.tight {
   fill: currentColor;
 }
 
+/* the labels are words of ink: they must keep their own look (see ".ink svg" above) */
+#tiles .label svg {
+  width: auto;
+  height: 1em;
+}
+
+
+/* ==========================================================================
+   THE SECTIONS: the page behind each tile. this is where your work goes. every one is a box that covers the window and
+   scrolls by itself (the rest of the site never scrolls). the text is Agave, the titles are wet ink.
+   ========================================================================== */
+
+.page {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  padding: 88px 32px 64px;
+  overflow: auto;                  /* scroll when there is more than fits */
+  touch-action: pan-y;             /* (the rest of the site turns scrolling off, see "body" at the top) */
+  user-select: text;               /* and here you may select text */
+  animation: appear 0.6s ease both;
+}
+
+.page .back {
+  position: fixed;                 /* stays put while the page scrolls */
+  top: 24px;
+  left: 28px;
+  font-size: 22px;
+  padding: 8px 12px;               /* invisible: it only makes the link easier to point at */
+}
+
+.page .title {
+  margin: 0 0 28px;
+  font-size: clamp(32px, 7vw, 64px);
+}
+
+.page .content {
+  max-width: 62ch;
+  font: 20px / 1.55 "agave", monospace;
+}
+
+.page .content p {
+  margin: 0 0 1.2em;
+}
+
+
 /* people who asked their computer for less motion: letters jump to their new places, the word does not
-   glide when its size is fixed to the window, and the f's do not fade in. */
+   glide when its size is fixed to the window, and nothing fades in. */
 @media (prefers-reduced-motion: reduce) {
-  #logo.tight span,
-  body.landing #logo.tight {
+  .logo.tight span,
+  #word.tight,
+  #word.tight span,
+  #enter,
+  #lava-word {
     transition: none;
   }
-  body[data-page="main"] #logo.tight,
-  #grids {
+  #logo.tight,
+  #word.tight,
+  #tiles,
+  .page {
     animation: none;
   }
 }

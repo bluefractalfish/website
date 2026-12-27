@@ -7,51 +7,161 @@
   <meta name="darkreader-lock">
   <meta name="color-scheme" content="dark">
   <script>document.documentElement.className = "js"</script>   <!-- lets style.css tell "javascript is on" (see ".js" there) -->
-  <link rel="stylesheet" href="style.css?v=27">
+  <link rel="stylesheet" href="style.css?v=29">
+
+  <!-- the menu's scripts are big, and the landing page does not need them. "prefetch" tells the browser to download them quietly
+       when it has nothing better to do, so that they are already here when someone presses ENTER (site.js then reads them). -->
+  <link rel="prefetch" href="assets/scripts/grid.js?v=29" as="script">
+  <link rel="prefetch" href="assets/scripts/light.js?v=29" as="script">
+  <link rel="prefetch" href="assets/scripts/art.js?v=29" as="script">
 </head>
-<body class="landing" data-page="landing">
+
+<!-- THE WHOLE SITE IS THIS ONE PAGE. data-view says which part is on show: landing, menu, writing, codes, photography or artifacts.
+     site.js changes it. every element with data-show="..." below is only on show in the views it lists (see "THE VIEWS" in style.css). -->
+<body data-view="landing">
+
+
+  <!-- ===================== 1. THE LANDING PAGE ===================== -->
 
   <!-- the lava lamp: a white blob behind everything. lava.js draws it onto this canvas, and style.css stretches the canvas
        over the whole window. data-over says which element the blob sits over: the word. data-scale makes the blob 1.6 times
-       as big as normal, to suit a big word. the file is the same one that quinnet uses: see the top of lava.js. -->
-  <canvas id="lava" aria-hidden="true" data-over="logo" data-scale="1.6"></canvas>
+       as big as normal, to suit a big word. (the file is the same one that quinnet uses: see the top of lava.js.) -->
+  <canvas id="lava-word" class="lava" data-show="landing" aria-hidden="true" data-over="word" data-scale="1.6"></canvas>
 
   <!-- the word. ff.js replaces this text with one drawing per letter and keeps changing their
        fonts, slowly, until someone presses ENTER. (the text stays for anyone without javascript.) -->
-  <div id="logo">fractal.fish</div>
+  <div id="word" class="logo" data-show="landing">fractal.fish</div>
 
   <!-- the ENTER button. class="ink" is all it takes to turn a word into wet ink (see ink.js): put
        it on any element that holds a word. the letters are drawn in NB International, always a little sticky,
        and when the mouse is over the word the ink spreads. its size is the font-size in style.css (#enter).
-       clicking it slides the whole page down and then opens the main page, see startLeaving() in ff.js. -->
-  <a id="enter" class="ink" href="main.html">ENTER</a>
+       clicking it slides the whole page down and then shows the menu, see startLeaving() in ff.js. -->
+  <a id="enter" class="ink" data-show="landing" href="#menu">ENTER</a>
 
-  <!-- an invisible filter that makes the letters look like wet ink (ff.js turns it on when the page
-       opens). what it does, step by step:
-         1. (the letters are thickened by a hair before this, with "stroke-width" in style.css, so that
-            thin strokes survive the next two steps. it is done there because Firefox cannot run the
-            filter's own thickening tool, feMorphology, on the graphics card, and that made the whole
-            filter slow.)
-         2. blur everything (feGaussianBlur). every letter spreads out into a soft cloud, and
-            where two letters are close, their clouds overlap and add up.
-         3. sharpen the cloud back into a solid shape (feColorMatrix). "0 0 0 30 -13.5" means:
-            the new solidity is 30 times the old one, minus 13.5. so anything with less than
-            45% cloud turns see-through and anything with more turns solid white, with a steep
-            jump in between so the edge is crisp. this makes round corners, and wherever two
-            clouds overlapped a solid bridge with a curved edge, like ink bleeding together.
-       the whole picture goes through the same steps, so the bridges and the letters have the
-       same soft edges. nothing sharp is laid on top.
-       the size of the blur is set by ff.js (STICK_RADIUS); the 1 below is only a placeholder.
-       (the ENTER button has a filter of its own, a different kind that keeps the letters sharp. ink.js builds it.) -->
+
+  <!-- ===================== 2. THE MENU ===================== -->
+
+  <!-- a second lava lamp, for the menu. it sits over the f.f in the corner, and it is bubblier: data-bubbles says how many small
+       bubbles keep floating out of it (see lava.js). data-scale makes the blob 0.8 times as big as normal. -->
+  <canvas id="lava-menu" class="lava" data-show="menu" aria-hidden="true" data-over="logo" data-scale="0.8" data-bubbles="16"></canvas>
+
+  <!-- the f.f in the corner. ff.js draws it when the menu first opens (startCorner). -->
+  <div id="logo" class="logo" data-show="menu">f.f</div>
+
+  <!-- the four tiles. every tile is a link that holds a label (class="ink": wet ink, see ink.js) and a grid. clicking it opens that
+       section (site.js looks for data-open). data-ink-host makes the label's ink spread when the mouse is anywhere over the tile.
+         WRITING       64 letters, with the word WRITING hidden among them (grid.js)
+         CODES         64 digits, every one a 0 or a 1 (grid.js)
+         PHOTOGRAPHY   64 colored square pixels that react to the lava and the mouse (light.js)
+         ARTIFACTS     a flat white composition that reacts to the mouse (art.js)
+       the size and place of the tiles are set in style.css ("#tiles"), and never change. -->
+  <main id="tiles" data-show="menu">
+    <a class="tile" href="#writing" data-open="writing" data-ink-host>
+      <span class="ink label">WRITING</span>
+      <div id="grid-writing" class="grid" aria-hidden="true"></div>
+    </a>
+    <a class="tile" href="#codes" data-open="codes" data-ink-host>
+      <span class="ink label">CODES</span>
+      <div id="grid-codes" class="grid" aria-hidden="true"></div>
+    </a>
+    <a class="tile" href="#photography" data-open="photography" data-ink-host>
+      <span class="ink label">PHOTOGRAPHY</span>
+      <div id="grid-photography" class="grid picture" aria-hidden="true"></div>
+    </a>
+    <a class="tile" href="#artifacts" data-open="artifacts" data-ink-host>
+      <span class="ink label">ARTIFACTS</span>
+      <div id="grid-artifacts" class="grid picture" aria-hidden="true"></div>
+    </a>
+  </main>
+
+
+  <!-- ===================== 3. THE SECTIONS ===================== -->
+  <!-- the page behind each tile. this is where your work goes: write it inside the <div class="content"> of the section. a section is
+       a box that covers the window and scrolls by itself, so it can be as long as you like. the BACK link goes back to the menu. -->
+
+  <section id="writing" class="page" data-show="writing" aria-label="writing">
+    <a class="back ink" href="#menu" data-back>BACK</a>
+    <h1 class="title ink">WRITING</h1>
+    <div class="content">
+      <p>nothing here yet.</p>
+      <!-- your writing goes here: one <p>...</p> for every paragraph -->
+    </div>
+  </section>
+
+  <section id="codes" class="page" data-show="codes" aria-label="codes">
+    <a class="back ink" href="#menu" data-back>BACK</a>
+    <h1 class="title ink">CODES</h1>
+    <div class="content">
+      <p>nothing here yet.</p>
+      <!-- your code projects go here -->
+    </div>
+  </section>
+
+  <section id="photography" class="page" data-show="photography" aria-label="photography">
+    <a class="back ink" href="#menu" data-back>BACK</a>
+    <h1 class="title ink">PHOTOGRAPHY</h1>
+    <div class="content">
+      <p>nothing here yet.</p>
+      <!-- your photographs go here: <img src="assets/photos/name.jpg" alt="what it shows"> -->
+    </div>
+  </section>
+
+  <section id="artifacts" class="page" data-show="artifacts" aria-label="artifacts">
+    <a class="back ink" href="#menu" data-back>BACK</a>
+    <h1 class="title ink">ARTIFACTS</h1>
+    <div class="content">
+      <p>nothing here yet.</p>
+      <!-- the rest of your art goes here -->
+    </div>
+  </section>
+
+
+  <!-- ===================== THE FILTERS ===================== -->
+  <!-- invisible filters, used by name from style.css and the scripts. each one blurs a copy of its picture, and then sharpens the blur
+       back into a solid shape with feColorMatrix. the last row of the matrix says how: for example "0 0 0 30 -13.5" means the
+       new solidity is 30 times the old one, minus 13.5, so anything with less than 45% cloud turns see-through and anything with
+       more turns solid, with a steep jump in between so the edge is crisp. this makes round corners, and wherever two
+       shapes were close, their clouds overlapped and left a solid bridge with a curved edge, like ink bleeding together. -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <filter id="sticky" color-interpolation-filters="sRGB" x="-30%" y="-30%" width="160%" height="160%">
+
+    <!-- the huge word of the landing page (ff.js sets the size of the blur: the 1 below is only a placeholder). its letters are
+         thickened by a hair first, with "stroke-width" in style.css, because Firefox cannot run the filter's own thickening tool
+         (feMorphology) on the graphics card, and that made the whole filter slow. the filter's region is only a little bigger than
+         the word (x, y, width and height are shares of the word's box): the smaller the region, the less there is to work out
+         every time a letter moves. -->
+    <filter id="sticky-word" color-interpolation-filters="sRGB" x="-2%" y="-5%" width="104%" height="110%">
       <feGaussianBlur stdDeviation="1"/>
       <feColorMatrix type="matrix" values="0 0 0 0 1   0 0 0 0 1   0 0 0 0 1   0 0 0 30 -13.5"/>
     </filter>
+
+    <!-- the small f.f of the menu. its letters are small, so they are thickened first here (feMorphology, "dilate"), so that thin
+         strokes survive the blur. -->
+    <filter id="sticky-f" color-interpolation-filters="sRGB" x="-30%" y="-30%" width="160%" height="160%">
+      <feMorphology operator="dilate" radius="1"/>
+      <feGaussianBlur stdDeviation="1"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 1   0 0 0 0 1   0 0 0 0 1   0 0 0 30 -13.5"/>
+    </filter>
+
+    <!-- the WRITING and CODES grids (grid.js sets the blur size). the same idea, with one more step: the original, sharp
+         characters are laid back on top (feMerge), so the characters themselves stay crisp and only the joins between them are new. -->
+    <filter id="grid-ink" color-interpolation-filters="sRGB" x="-5%" y="-5%" width="110%" height="110%">
+      <feGaussianBlur id="grid-blur" in="SourceGraphic" stdDeviation="1"/>
+      <feColorMatrix type="matrix" values="1 0 0 0 0   0 1 0 0 0   0 0 1 0 0   0 0 0 30 -15" result="bridges"/>
+      <feMerge>
+        <feMergeNode in="bridges"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
   </svg>
 
-  <script src="assets/scripts/ink.js?v=27"></script>
-  <script src="assets/scripts/ff.js?v=27"></script>
-  <script src="assets/scripts/lava.js?v=27"></script>
+
+  <!-- if something goes wrong while the scripts load, the landing page would stay invisible (it fades in when the first letters are
+       placed). this makes sure that after five seconds it shows whatever it has. -->
+  <script>setTimeout(function () { document.body.classList.add("ready"); }, 5000);</script>
+
+  <script src="assets/scripts/ink.js?v=29"></script>
+  <script src="assets/scripts/ff.js?v=29"></script>
+  <script src="assets/scripts/lava.js?v=29"></script>
+  <script src="assets/scripts/site.js?v=29"></script>
 </body>
 </html>

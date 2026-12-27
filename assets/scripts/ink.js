@@ -1,13 +1,15 @@
 // ink.js : the "wet ink" effect, for any word.
 //
 // WHAT IT DOES
-//   put class="ink" on any element that holds a word:      <a class="ink" href="main.html">ENTER</a>
+//   put class="ink" on any element that holds a word:      <a class="ink" href="#menu">ENTER</a>
 //   and this file turns the word into pictures of letters (NB International, in capitals), then:
 //     - the letters are always a little sticky: letters that are close bridge into each other, like
 //       wet ink, while the letters themselves stay perfectly sharp.
 //     - when the mouse is over the word, the ink spreads: the letters get stickier and move apart,
 //       smoothly. when the mouse leaves, it smoothly settles again. (the keyboard does the same: tab to it.)
 //   the size of the word is its font-size in css (the letters are drawn 1em tall).
+//   by default the ink spreads when the mouse is over the word itself. to make it spread when the mouse is over something bigger (a whole
+//   tile that holds the word), put data-ink-host on that bigger element:   <a class="tile" data-ink-host> <span class="ink">WRITING</span> ... </a>
 //
 // WHY PICTURES AND NOT TEXT
 //   a filter can only change a picture of letters if the letters are drawn as shapes, and some browsers
@@ -147,10 +149,11 @@ function inkWord(element) {
     extra: open => element.style.setProperty("--space", (INK_SPACE_REST + (INK_SPACE_HOVER - INK_SPACE_REST) * open) + "em"),
   });
 
-  element.addEventListener("pointerenter", () => bleed.setOpen(1));
-  element.addEventListener("pointerleave", () => bleed.setOpen(0));
-  element.addEventListener("focus", () => bleed.setOpen(1));          // the keyboard spreads the ink too
-  element.addEventListener("blur", () => bleed.setOpen(0));
+  const host = element.closest("[data-ink-host]") || element;         // what the mouse has to be over (see the top of this file)
+  host.addEventListener("pointerenter", () => bleed.setOpen(1));
+  host.addEventListener("pointerleave", () => bleed.setOpen(0));
+  host.addEventListener("focus", () => bleed.setOpen(1));              // the keyboard spreads the ink too
+  host.addEventListener("blur", () => bleed.setOpen(0));
   element.classList.add("ink-ready");          // style.css shows the word now (until then it is hidden, so the plain text never flashes)
 }
 

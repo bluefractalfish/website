@@ -1,14 +1,14 @@
 // ff.js : the letters of fractal.fish, drawn as pictures and changing font.
 //
-// two pages use this file:
-//   - the LANDING page (index.html) shows the whole word "fractal.fish", huge, in the
+// two logos use this file (both are in index.html, which is the only page of the site):
+//   - the LANDING page's word (<div id="word">) shows the whole word "fractal.fish", huge, in the
 //     middle of the window. every letter keeps changing font and case (capital or
 //     small), forever, until someone presses ENTER. the letters slide into their new
 //     places and melt into each other, like ink. the period never moves: it stays in
 //     one spot, and the letters grow and shrink around it. (the ENTER button itself is
 //     in ink.js.) pressing ENTER slides the whole page down, off the bottom of the
-//     window, and then opens the main page.
-//   - the MAIN page (main.html) shows only the two f's (KEEP) in the top corner. they
+//     window, and then site.js shows the menu.
+//   - the MENU's logo (<div id="logo">) shows only the two f's (KEEP) in the top corner. they
 //     change font at random moments whenever the mouse moves. the two f's never use
 //     the same font as each other, and they sit together: they are lined up along
 //     their crossbars, and the bars always touch. they melt into each other like two
@@ -72,7 +72,7 @@ const LANDING_WIDTH_STEP = 3.17;       // on the landing page a letter's new fon
                                        // mean the letters around it only slide a little, and the word never has to resize.
 
 // clicking ENTER slides the whole landing page (the word and the button) down off the bottom of the window.
-// LEAVE_SECONDS is how long that takes. then the main page opens and its f's fade in.
+// LEAVE_SECONDS is how long that takes. then the menu opens and its f's fade in.
 const LEAVE_SECONDS = 2.1;
 
 const SIMILAR_COUNT = 5;       // when a letter changes font, its next font is picked at random from
@@ -238,13 +238,12 @@ function jointPaths(a, b) {
           flare(barB[1], +1, barB[3], barB[4], top - b.shift, bot - b.shift, barB[2] - barB[1]) + bridgeB];
 }
 
-// set how strong the ink effect is. the filter in index.html and main.html (named "sticky")
+// set how strong the ink effect is. the filters in index.html (named "sticky-word" and "sticky-f")
 // works by blurring what it is given and then sharpening it again, which fuses anything
 // that is close together and rounds the join. the blur size is worked out here from
 // STICK_RADIUS and the text size.
-function setStickiness() {
-  const textSize = parseFloat(getComputedStyle(document.getElementById("logo")).fontSize);   // in pixels
-  setInk("sticky", STICK_RADIUS, textSize);
+function setStickiness(logo, filterId) {
+  setInk(filterId, STICK_RADIUS, parseFloat(getComputedStyle(logo).fontSize));   // (the size of the text, in pixels)
 }
 
 // size one ink filter (see index.html) for text of the given size: the blur is
@@ -257,20 +256,22 @@ function setInk(filterId, radius, textSize) {
 }
 
 // switch the melting on: add the name "sticky" to the logo.
-// style.css says what "sticky" means: run it through the filter.
-function startMelting() {
+// style.css says what "sticky" means: run it through the filter. the page has two logos (the big word of the landing page and
+// the f.f in the corner of the menu) and each has a filter of its own, because their text is a very different size.
+function startMelting(logo, filterId) {
   if (STICK_RADIUS <= 0) return;
-  document.getElementById("logo").classList.add("sticky");
-  setStickiness();
+  logo.classList.add("sticky");
+  setStickiness(logo, filterId);
 }
 
 
 // ---------- the logo ----------
 
-function startLogo() {
-  // two pages use this file. the landing page (index.html) has <body data-page="landing">
-  // and shows the whole word. every other page just shows the f's.
-  const landing = document.body.dataset.page === "landing";
+// startLogo(logo, landing): bring one logo to life. "logo" is the element that will hold the letters. the page has two:
+//   <div id="word">  the landing page's huge word. "landing" is true: it shows the whole word and every letter keeps changing.
+//   <div id="logo">  the f.f in the corner of the menu. "landing" is false: it shows just the f's, and they change when the mouse moves.
+function startLogo(logo, landing) {
+  const filterId = landing ? "sticky-word" : "sticky-f";   // the filter this logo melts through (both are in index.html)
 
   // the fonts this page picks from. the main page only uses fonts whose crossbars fuse well
   // (MAIN_FONTS). the landing page has a much bigger list (LANDING_FONTS): many more italics and
@@ -343,7 +344,7 @@ function startLogo() {
     const newWidth = GLYPHS[font][piece.dataset.char].w / 1000;            // in em
     if (piece.width !== undefined && Math.abs(newWidth - piece.width) > LANDING_WIDTH_STEP) return false;
     const onLeft = piece.index < DOT;
-    const textSize = parseFloat(getComputedStyle(logo).fontSize);
+    const textSize = pixelsPerEm();
     const periodX = innerWidth / textSize / 2 + (shiftEm === null ? 0.5 : shiftEm);   // where the period is, in em from the left edge
     const room = 0.86 * (onLeft ? periodX : innerWidth / textSize - periodX) - 0.05;  // em. (a bit less than the room there is: see fitWord)
     const space = p => (p.width === undefined ? 0.5 : p.width) + (p.margin === undefined ? NORMAL_MARGIN : p.margin);
@@ -353,11 +354,15 @@ function startLogo() {
     return total(newWidth) <= Math.max(room, oldTotal);                     // fits, or at least does not get bigger
   }
 
-  // build one <span> per letter of the word, inside <div id="logo"> in index.html.
+  // the size of the text in pixels (1 em). asking the browser for it makes the browser stop and work out the whole page, which is slow, so
+  // we ask once and remember the answer until the window changes size (the size is a share of the window's width).
+  let emSize = 0;
+  const pixelsPerEm = () => emSize || (emSize = parseFloat(getComputedStyle(logo).fontSize));
+
+  // build one <span> per letter of the word, inside the logo.
   // each span remembers which letter it is in "data-char" and its position in "index".
   // the f's get a random capital or small letter; every other letter is used as written.
-  const logo = document.getElementById("logo");
-  logo.textContent = "";                       // empty it: it only held the plain text "f.f"
+  logo.textContent = "";                       // empty it: it only held the plain text ("f.f" or the whole word)
   const pieces = [...WORD].map((letter, index) => {   // [...WORD] turns the text into a list of letters
     const piece = document.createElement("span");
     piece.dataset.char = randomCase(letter, landing ? LANDING_CAPITAL_CHANCE : CAPITAL_CHANCE);
@@ -480,11 +485,24 @@ function startLogo() {
     });
 
     // 3. move into the new places, gliding only when the row gets wider
-    const textSize = parseFloat(getComputedStyle(logo).fontSize);     // 1 em, in pixels
+    const textSize = pixelsPerEm();                                   // 1 em, in pixels
     // (on the landing page the period must stay put, so it gets no space of its own: the space that
     // should follow it is written in front of the next letter instead.)
     const spaceAfter = piece => isPeriod(piece) ? 0 : piece.margin;
     const spaceBefore = piece => isPeriod(pieces[piece.index - 1] || {}) ? pieces[piece.index - 1].margin : 0;
+    if (landing) {
+      // the landing word ALWAYS glides, wider or narrower. (snapping the letters closer together made the whole word jump every
+      // time a letter changed to a narrower font.) we only write the new sizes: css (style.css, "#word.tight span") glides to them,
+      // and if a glide is still running the browser carries on smoothly from where the letter is. we never ask the browser how big
+      // anything is right now, which would make it stop and work out the whole page for every change.
+      shown.forEach(piece => {
+        piece.style.width = piece.width + "em";
+        piece.style.marginLeft = spaceBefore(piece) + "em";
+        piece.style.marginRight = spaceAfter(piece) + "em";
+      });
+      fitWord();
+      return;
+    }
     shown.forEach(piece => {
       const now = getComputedStyle(piece);                            // the sizes on screen right now (mid-glide, if one is running)
       const before = (parseFloat(now.width) + parseFloat(now.marginLeft) + parseFloat(now.marginRight)) / textSize;
@@ -496,7 +514,6 @@ function startLogo() {
     });
     logo.offsetWidth;                          // reading this makes the browser apply the changes above now
     shown.forEach(piece => piece.style.transition = "");              // glides are allowed again for next time
-    if (landing) fitWord();
   }
 
   // landing page only: the word is huge, and some fonts are much wider than others, so shrink
@@ -519,7 +536,7 @@ function startLogo() {
   // on each side of it (all in em). the period is where --shift puts it: a little right of the
   // window's middle, because "fractal" is longer than "fish".
   function measureWord() {
-    const textSize = parseFloat(getComputedStyle(logo).fontSize);
+    const textSize = pixelsPerEm();
     const space = piece => piece.width + piece.margin;                        // a letter and the space after it
     const period = pieces[DOT];
     const left = pieces.slice(0, DOT).reduce((sum, piece) => sum + space(piece), 0) + period.width / 2;
@@ -562,7 +579,7 @@ function startLogo() {
     piece.nextChange = 0;                      // "you may change whenever you like"
     draw(piece);
   });
-  document.documentElement.style.setProperty("--glide", (landing ? LANDING_GLIDE : 1.6) + "s");   // how slowly letters slide (style.css reads this)
+  logo.style.setProperty("--glide", (landing ? LANDING_GLIDE : 1.6) + "s");   // how slowly this logo's letters slide (style.css reads this)
   tighten();
   if (landing) {
     // the first, random letters may be too wide for the room on one side of the period. before
@@ -581,33 +598,48 @@ function startLogo() {
       tighten();
     }
   }
-  startMelting();
+  startMelting(logo, filterId);
   logo.classList.add("tight");
-  if (landing) startLeaving();
-  addEventListener("resize", () => {           // the blur and the fitting are measured in pixels: redo them
-    setStickiness();
-    if (landing) fitWord();
+  if (landing) {
+    document.body.classList.add("ready");      // the first letters are placed: style.css fades the word, ENTER and the lava in, all together
+    startLeaving();
+  }
+  let resizing = false;
+  addEventListener("resize", () => {           // the blur and the fitting are measured in pixels: redo them (once per picture, however many resize events come)
+    emSize = 0;
+    if (resizing) return;
+    resizing = true;
+    requestAnimationFrame(() => {
+      resizing = false;
+      setStickiness(logo, filterId);
+      if (landing) fitWord();
+    });
   });
 
 
   // ---- leaving the landing page (when ENTER is clicked) ----
   // adding the name "leaving" to <body> makes style.css slide the word and the button down, off the
   // bottom of the window (LEAVE_SECONDS). the letters carry on changing font while they go. when the page has
-  // gone, nothing is left on the screen but black, and we open main.html, where the f's fade in.
+  // gone, nothing is left on the screen but black, and showView() (site.js) opens the menu, where the f's fade in.
   // clicks with a modifier key (ctrl, shift...) or the middle button are left alone, so "open in a
   // new tab" still works. people who asked for less motion just get the link.
   function startLeaving() {
     const enter = document.getElementById("enter");
-    if (!enter || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!enter) return;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;     // people who asked for less motion: no sliding, just the menu
     document.documentElement.style.setProperty("--leave", LEAVE_SECONDS + "s");
     let clicked = false;
     enter.addEventListener("click", event => {
       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();                  // do not follow the link yet
+      event.preventDefault();                  // do not follow the link (it only points at "#menu")
       if (clicked) return;                     // (a second click does nothing)
       clicked = true;
-      document.body.classList.add("leaving");
-      setTimeout(() => { location.href = enter.href; }, LEAVE_SECONDS * 1000);
+      loadMenuScripts();                       // start downloading the menu's scripts now, while the page slides away (site.js)
+      if (!calm) document.body.classList.add("leaving");
+      setTimeout(() => {
+        logo.stopShuffling();                  // nobody can see the word now: stop changing its letters
+        showView("menu");                      // (site.js)
+      }, calm ? 0 : LEAVE_SECONDS * 1000);
     });
     // if the browser brings this page back from its memory (the back button), start again from scratch
     addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
@@ -645,10 +677,13 @@ function startLogo() {
   // wait a random moment, change the letter's font, and do it again.
   // setTimeout(code, ms) means "run this code once, ms milliseconds from now".
   // people who asked their computer for less motion get the word standing still.
+  let stopped = false;
+  logo.stopShuffling = () => { stopped = true; };   // called when the word has slid away
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
   function shuffle(piece) {
     setTimeout(() => {
+      if (stopped) return;                     // the word is gone: no more changes, and no more timers
       if (!document.hidden) change(piece);     // nobody can see a hidden tab, so save the work
       shuffle(piece);                          // and again, for ever
     }, between(LANDING_FASTEST, LANDING_SLOWEST));
@@ -689,5 +724,9 @@ const CROSSBARS = {"gothic":{"F":[-352,0,346,-700,2,-384,-318],"f":[-487,0,280,-
 
 
 // ---------- go ----------
-// this line must stay last: it runs startLogo() once everything above exists.
-startLogo();
+// the landing page's word starts now. the f.f in the corner of the menu starts later, when the menu opens (site.js calls startCorner()),
+// so that its letters are drawn when you can see them. these lines must stay last: they need everything above.
+function startCorner() {
+  startLogo(document.getElementById("logo"), false);
+}
+startLogo(document.getElementById("word"), true);
