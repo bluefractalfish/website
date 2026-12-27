@@ -634,7 +634,6 @@ function startLogo(logo, landing) {
       event.preventDefault();                  // do not follow the link (it only points at "#menu")
       if (clicked) return;                     // (a second click does nothing)
       clicked = true;
-      loadMenuScripts();                       // start downloading the menu's scripts now, while the page slides away (site.js)
       if (!calm) document.body.classList.add("leaving");
       setTimeout(() => {
         logo.stopShuffling();                  // nobody can see the word now: stop changing its letters

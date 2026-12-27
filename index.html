@@ -7,13 +7,8 @@
   <meta name="darkreader-lock">
   <meta name="color-scheme" content="dark">
   <script>document.documentElement.className = "js"</script>   <!-- lets style.css tell "javascript is on" (see ".js" there) -->
-  <link rel="stylesheet" href="style.css?v=29">
+  <link rel="stylesheet" href="style.css?v=30">
 
-  <!-- the menu's scripts are big, and the landing page does not need them. "prefetch" tells the browser to download them quietly
-       when it has nothing better to do, so that they are already here when someone presses ENTER (site.js then reads them). -->
-  <link rel="prefetch" href="assets/scripts/grid.js?v=29" as="script">
-  <link rel="prefetch" href="assets/scripts/light.js?v=29" as="script">
-  <link rel="prefetch" href="assets/scripts/art.js?v=29" as="script">
 </head>
 
 <!-- THE WHOLE SITE IS THIS ONE PAGE. data-view says which part is on show: landing, menu, writing, codes, photography or artifacts.
@@ -41,43 +36,19 @@
 
   <!-- ===================== 2. THE MENU ===================== -->
 
-  <!-- a second lava lamp, for the menu. it sits over the f.f in the corner, and it is bubblier: data-bubbles says how many small
-       bubbles keep floating out of it (see lava.js). data-scale makes the blob 0.8 times as big as normal. -->
-  <canvas id="lava-menu" class="lava" data-show="menu" aria-hidden="true" data-over="logo" data-scale="0.8" data-bubbles="16"></canvas>
+  <!-- the menu is only a calm lava lamp and the f.f in the corner. the lamp is the landing page's: no data-over, so the glob rests in the
+       middle of the page, and no data-bubbles, so it stays slow and gentle. data-scale makes the glob 1.3 times as big as normal. -->
+  <canvas id="lava-menu" class="lava" data-show="menu" aria-hidden="true" data-scale="1.3"></canvas>
 
   <!-- the f.f in the corner. ff.js draws it when the menu first opens (startCorner). -->
   <div id="logo" class="logo" data-show="menu">f.f</div>
 
-  <!-- the four tiles. every tile is a link that holds a label (class="ink": wet ink, see ink.js) and a grid. clicking it opens that
-       section (site.js looks for data-open). data-ink-host makes the label's ink spread when the mouse is anywhere over the tile.
-         WRITING       64 letters, with the word WRITING hidden among them (grid.js)
-         CODES         64 digits, every one a 0 or a 1 (grid.js)
-         PHOTOGRAPHY   64 colored square pixels that react to the lava and the mouse (light.js)
-         ARTIFACTS     a flat white composition that reacts to the mouse (art.js)
-       the size and place of the tiles are set in style.css ("#tiles"), and never change. -->
-  <main id="tiles" data-show="menu">
-    <a class="tile" href="#writing" data-open="writing" data-ink-host>
-      <span class="ink label">WRITING</span>
-      <div id="grid-writing" class="grid" aria-hidden="true"></div>
-    </a>
-    <a class="tile" href="#codes" data-open="codes" data-ink-host>
-      <span class="ink label">CODES</span>
-      <div id="grid-codes" class="grid" aria-hidden="true"></div>
-    </a>
-    <a class="tile" href="#photography" data-open="photography" data-ink-host>
-      <span class="ink label">PHOTOGRAPHY</span>
-      <div id="grid-photography" class="grid picture" aria-hidden="true"></div>
-    </a>
-    <a class="tile" href="#artifacts" data-open="artifacts" data-ink-host>
-      <span class="ink label">ARTIFACTS</span>
-      <div id="grid-artifacts" class="grid picture" aria-hidden="true"></div>
-    </a>
-  </main>
-
 
   <!-- ===================== 3. THE SECTIONS ===================== -->
-  <!-- the page behind each tile. this is where your work goes: write it inside the <div class="content"> of the section. a section is
-       a box that covers the window and scrolls by itself, so it can be as long as you like. the BACK link goes back to the menu. -->
+  <!-- the four sections. this is where your work goes: write it inside the <div class="content"> of the section. a section is
+       a box that covers the window and scrolls by itself, so it can be as long as you like. the BACK link goes back to the menu.
+       nothing on the menu links here right now (the four tiles were taken off). to open a section again, add a link anywhere with
+       data-open="writing" (or codes, photography, artifacts): site.js shows that section when it is clicked. -->
 
   <section id="writing" class="page" data-show="writing" aria-label="writing">
     <a class="back ink" href="#menu" data-back>BACK</a>
@@ -142,16 +113,6 @@
       <feColorMatrix type="matrix" values="0 0 0 0 1   0 0 0 0 1   0 0 0 0 1   0 0 0 30 -13.5"/>
     </filter>
 
-    <!-- the WRITING and CODES grids (grid.js sets the blur size). the same idea, with one more step: the original, sharp
-         characters are laid back on top (feMerge), so the characters themselves stay crisp and only the joins between them are new. -->
-    <filter id="grid-ink" color-interpolation-filters="sRGB" x="-5%" y="-5%" width="110%" height="110%">
-      <feGaussianBlur id="grid-blur" in="SourceGraphic" stdDeviation="1"/>
-      <feColorMatrix type="matrix" values="1 0 0 0 0   0 1 0 0 0   0 0 1 0 0   0 0 0 30 -15" result="bridges"/>
-      <feMerge>
-        <feMergeNode in="bridges"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
   </svg>
 
 
@@ -159,9 +120,9 @@
        placed). this makes sure that after five seconds it shows whatever it has. -->
   <script>setTimeout(function () { document.body.classList.add("ready"); }, 5000);</script>
 
-  <script src="assets/scripts/ink.js?v=29"></script>
-  <script src="assets/scripts/ff.js?v=29"></script>
-  <script src="assets/scripts/lava.js?v=29"></script>
-  <script src="assets/scripts/site.js?v=29"></script>
+  <script src="assets/scripts/ink.js?v=30"></script>
+  <script src="assets/scripts/ff.js?v=30"></script>
+  <script src="assets/scripts/lava.js?v=30"></script>
+  <script src="assets/scripts/site.js?v=30"></script>
 </body>
 </html>

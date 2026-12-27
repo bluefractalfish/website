@@ -1,11 +1,11 @@
 /* style.css : the whole site is ONE page (index.html), so the address bar always says just "fractal.fish". the page has
  * several "views", and only one is on show at a time:
  *   landing      the huge word "fractal.fish" and the ENTER button
- *   menu         the f.f in the corner, and four tiles: WRITING, CODES, PHOTOGRAPHY, ARTIFACTS
- *   writing, codes, photography, artifacts     the page behind each tile (where your work will go)
+ *   menu         the f.f in the corner and a calm lava lamp
+ *   writing, codes, photography, artifacts     the four sections (where your work will go)
  * site.js switches the view by changing <body data-view="...">. the letters are SVG drawings made by ff.js and ink.js, melted
  * together by filters defined in index.html.
- * the file goes from the general (the page, the views) to the specific (the logos, the landing page, the tiles, the sections). */
+ * the file goes from the general (the page, the views) to the specific (the logos, the landing page, the sections). */
 
 @font-face {
   font-family: "agave";
@@ -73,8 +73,7 @@ body[data-view="artifacts"] [data-show]:not([data-show~="artifacts"]) {
    white on white becomes black. so every word and picture on top of the blob turns black exactly where it is over it,
    and you can always read it. (a colored picture turns into its opposite colors there.) */
 .logo,
-#enter,
-#tiles {
+#enter {
   mix-blend-mode: difference;
 }
 
@@ -143,8 +142,8 @@ body[data-view="artifacts"] [data-show]:not([data-show~="artifacts"]) {
 
 
 /* ---------- the f.f in the corner of the menu ---------- */
-/* the top left of the window is inside the main square. "1em" in the rules above means the font-size here. the minimum size
-   gives the logo a box even before its letters are drawn, so the lava lamp can find the corner straight away. */
+/* "1em" in the rules above means the font-size here. the minimum size gives the logo a box even before its letters are drawn,
+   so nothing jumps when they arrive. */
 #logo {
   top: 14px;
   left: 20px;
@@ -314,90 +313,7 @@ body.leaving #word.tight {
 
 
 /* ==========================================================================
-   THE MENU: four tiles, two across and two down, in the middle of the window. every tile is a link that holds a label
-   (wet ink) and a square grid. the tiles sit in one box, "#tiles", that is centered on the page: a grid
-   (display: grid) with two equal columns, and "gap" is the space between them.
-   every grid is a square, and "1fr" (one equal share of the space) makes all 64 of its cells exactly the same size. what is drawn
-   inside a cell can never change the size of the cell, so a grid always keeps the same dimensions.
-   ========================================================================== */
-
-#tiles {
-  --gap: 18px;                     /* the space between the tiles */
-  --top: 72px;                     /* the room kept free at the top and the bottom (the f.f lives up there) */
-  --label: 34px;                   /* the room a label takes above its grid */
-  --size: min(calc((100vh - 2 * var(--top) - var(--gap) - 2 * var(--label)) / 2),   /* the side of a grid: two of them, their labels and the gap must fit the height of the window... */
-              calc((100vw - var(--gap) - 32px) / 2),                                /* ...and two of them must fit its width... */
-              400px);                                                               /* ...and a grid is never over 400px */
-  --ink: url(#grid-ink);           /* the characters stick together where they touch: the filter is in index.html (grid.js can turn it off) */
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);          /* the corner is at the middle of the window: move back by half the size */
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(2, var(--size));
-  gap: var(--gap);
-  color: white !important;         /* the same rules as .logo: nothing a browser or extension does can change the look */
-  forced-color-adjust: none;
-  pointer-events: none;            /* the mouse passes straight through the gaps (the tiles turn it back on, below) */
-  user-select: none;
-  animation: appear 0.9s ease both;          /* fades in, like the f.f (see "appear" above) */
-}
-
-/* a tile: the label above the grid. the whole tile is the link. */
-.tile {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  color: white;
-  text-decoration: none;
-  pointer-events: auto;
-  cursor: pointer;
-}
-
-.tile:focus-visible {
-  outline: 1px dashed white;       /* the keyboard shows which tile is chosen */
-  outline-offset: 6px;
-}
-
-.tile .label {
-  margin: 0;
-  font-size: min(26px, calc(var(--size) / 8.6));     /* the letters are drawn 1em tall. smaller tiles get smaller labels, so PHOTOGRAPHY always fits */
-  align-self: flex-start;
-}
-
-.tile .grid {
-  width: var(--size);
-  aspect-ratio: 1;                 /* as tall as it is wide */
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  grid-template-rows: repeat(8, 1fr);
-  filter: var(--ink);
-}
-
-/* the PHOTOGRAPHY and ARTIFACTS grids are not made of cells: each is one picture (light.js and art.js), and neither wears the ink filter */
-.tile .picture {
-  display: block;
-  filter: none;
-}
-
-#tiles svg {
-  display: block;
-  width: 100%;                     /* every picture fills its cell... */
-  height: 100%;
-  overflow: visible;               /* ...but the tail of a g may reach a little past it */
-  fill: currentColor;
-}
-
-/* the labels are words of ink: they must keep their own look (see ".ink svg" above) */
-#tiles .label svg {
-  width: auto;
-  height: 1em;
-}
-
-
-/* ==========================================================================
-   THE SECTIONS: the page behind each tile. this is where your work goes. every one is a box that covers the window and
+   THE SECTIONS: the four pages. this is where your work goes. every one is a box that covers the window and
    scrolls by itself (the rest of the site never scrolls). the text is Agave, the titles are wet ink.
    ========================================================================== */
 
@@ -447,7 +363,6 @@ body.leaving #word.tight {
   }
   #logo.tight,
   #word.tight,
-  #tiles,
   .page {
     animation: none;
   }
